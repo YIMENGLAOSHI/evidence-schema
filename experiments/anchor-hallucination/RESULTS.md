@@ -42,6 +42,8 @@
 - **结论方向不变**：无论 fp32 还是 int8，小尺寸近乎全灭、7B 才有可观命中、幻觉率仍高、共识不可信——锚点存在性核验的必要性不依赖后端精度。
 - **未覆盖**：ChatGLM3 无 optimum-intel 导出路径，int8 对照不含它；其"CPU-bf16 vs Arc-fp32"的精度+设备差异仍待 NVIDIA GPU（Kaggle，排队中）统一。
 
+![图4 量化敏感性 fp32 vs int8](figures/fig4_quant_robust.png)
+
 ## 早期 10 篇试点（保留备查）
 - Arc：0.5/1.5/3B exact 0.10 / halluc 0.90；7B exact 0.30 / halluc 0.70。
 - CPU 交叉复算：Qwen0.5B/1.5B、DeepSeek-R1-1.5B（256-token）exact 0.10 / halluc 0.8–0.9；DeepSeek 16-token 时 halluc=0.0 系思维链截断假象，已修正。
@@ -64,4 +66,5 @@ PYTHONPATH=D:\ov_env python experiments/anchor-hallucination/probe_chatglm3_cpu.
 PYTHONPATH=D:\ov_env python experiments/anchor-hallucination/local_probe_int8.py
 PYTHONPATH=D:\sylva_tools\python_libs python experiments/anchor-hallucination/build_fixtures.py
 PYTHONPATH=D:\sylva_tools\python_libs python experiments/anchor-hallucination/make_figs2.py
+PYTHONPATH=D:\sylva_tools\python_libs python experiments/anchor-hallucination/make_figs_int8.py
 ```
