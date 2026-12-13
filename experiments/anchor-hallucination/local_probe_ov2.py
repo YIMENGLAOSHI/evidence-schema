@@ -26,6 +26,7 @@ REGISTRY = [
     ("Phi-3.5", "3.8B", BASE + r"\phi-3.5-mini", 24),
     ("InternLM2", "1.8B", BASE + r"\internlm2-chat-1_8b", 24),
     ("ChatGLM3", "6B", BASE + r"\chatglm3-6b", 24),
+    ("Mistral", "7B", BASE + r"\mistral-7b-instruct", 24),
 ]
 HERE = os.path.dirname(__file__)
 FIX = json.load(open(os.path.join(HERE, "fixtures.json"), encoding="utf-8"))

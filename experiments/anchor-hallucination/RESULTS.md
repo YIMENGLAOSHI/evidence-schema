@@ -14,11 +14,11 @@
 | Qwen2.5 | 7B | **0.194** | **0.806** | 0.0 |
 | Phi-3.5 | 3.8B | 0.097 | 0.722 | 0.181 |
 | InternLM2 | 1.8B | 0.014 | 0.986 | 0.0 |
-| Mistral-7B | 7B | 下载中（开放权重） | | |
+| Mistral | 7B | 0.083 | 0.875 | 0.042 |
 
-> 家族可行性：InternLM2 的 Windows 障碍已逐一解决——`trust_remote_code=True`（跳过 `signal.SIGALRM` 自动确认分支）+ 补装 `sentencepiece`、`einops`，即可在 Arc 导出复算。Llama/Gemma 因 gated 授权排除；ChatGLM3 待试。故跨家族为 **Qwen2.5 + Phi-3.5 + InternLM2 (+Mistral-7B 待补)**。
+> 家族可行性：InternLM2 的 Windows 障碍已逐一解决——`trust_remote_code=True`（跳过 `signal.SIGALRM` 自动确认分支）+ 补装 `sentencepiece`、`einops`。Mistral/Qwen/Phi 原生架构直接导出。**同为 7B，Qwen2.5(0.194) 远好于 Mistral(0.083)** → 家族/训练语料差异显著。Llama/Gemma 因 gated 排除；ChatGLM3 待试。
 
-- **跨模型共识同错**：6 个模型两两比对 **279 处**输出同一错误 ID（72 篇口径）。即便大模型命中更多，小模型仍把同一错误 ID"一致地"复制——共识不可信。
+- **跨模型共识同错**：7 个模型两两比对 **289 处**输出同一错误 ID（72 篇口径）。即便大模型命中更多，小模型仍把同一错误 ID"一致地"复制——共识不可信。
 - **尺寸趋势更陡**：72 篇含大量冷门新论文，0.5–3B 几乎全灭（exact≤0.028），7B 升至 0.194；说明锚点记忆强烈依赖规模，但**即便 7B 仍有 80% 幻觉**。
 - **失败模式迁移**：小模型坍缩到单一高频记忆 ID；中大模型编造更多样、格式合法的假 ID（含非法月段），更难被格式校验识破。
 
