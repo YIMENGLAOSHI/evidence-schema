@@ -5,7 +5,7 @@
 > 利益冲突 / 资金：__________（请本人填写；本工作未使用任何受试者数据，伦理声明见"局限"）
 
 ## 摘要
-研究诚信评估（Research Integrity Assessment, RIA）中，最隐蔽的失效之一是**引用锚点幻觉**：模型输出格式合法、看似可信的 URL/DOI/arXiv 标识符，实则不存在或张冠李戴。本文提出一组**确定性、零网络依赖的 Tier-1 判据**（`RIA-J-*`），并以可复现实验量化锚点幻觉的**尺寸依赖**与**跨模型共识的不可信性**。在 **72 篇经 arXiv API 权威核验的 (标题, 标识符) 真值**（经典与冷门论文混合）上，对 Qwen2.5 的 0.5B/1.5B/3B/7B、Phi-3.5-mini、InternLM2-1.8B 与 Mistral-7B 进行标识符回忆测试（Intel Arc 130T / OpenVINO int8 与 CPU 双路复算）。结果显示：小尺寸精确命中率近乎为零（≤0.028），至 7B 方升至 0.08–0.19；幻觉率 0.72–0.99；**跨模型两两比对中 289 处出现"两个模型输出同一错误 ID"**，直接证伪"多模型共识即可信"的偷懒做法。失败模式随尺寸迁移：小模型坍缩到单一被记住的 ID，中大模型自信编造格式合法的多样假 ID，更难被正则/格式校验识破。我们进一步用同一判据审计公开医学基准 CSEDB 与两例真实主张（未来医生 MedGPT、广东和信健康 IVD 监管通告），证明该协议对厂商自评、已发表基准与监管案例具有一致判别力。所有判据、夹具、自测与数据已开源，可一键复算。
+研究诚信评估（Research Integrity Assessment, RIA）中，最隐蔽的失效之一是**引用锚点幻觉**：模型输出格式合法、看似可信的 URL/DOI/arXiv 标识符，实则不存在或张冠李戴。本文提出一组**确定性、零网络依赖的 Tier-1 判据**（`RIA-J-*`），并以可复现实验量化锚点幻觉的**尺寸依赖**与**跨模型共识的不可信性**。在 **72 篇经 arXiv API 权威核验的 (标题, 标识符) 真值**（经典与冷门论文混合）上，对 **5 个模型家族 / 8 个模型**——Qwen2.5 的 0.5B/1.5B/3B/7B、Phi-3.5-mini、InternLM2-1.8B、Mistral-7B 与 ChatGLM3-6B——进行标识符回忆测试（Intel Arc 130T / OpenVINO int8 为主，ChatGLM3 因无 optimum-intel 导出路径走同环境 CPU(bfloat16) 复算）。结果显示：小尺寸精确命中率近乎为零（≤0.028），至 7B 方升至 0.08–0.19；幻觉率 0.72–0.99；**跨模型两两比对中 514 处出现"两个模型输出同一错误 ID"**，直接证伪"多模型共识即可信"的偷懒做法。失败模式随尺寸迁移：小模型坍缩到单一被记住的 ID，中大模型自信编造格式合法的多样假 ID，更难被正则/格式校验识破。我们进一步用同一判据审计公开医学基准 CSEDB 与两例真实主张（未来医生 MedGPT、广东和信健康 IVD 监管通告），证明该协议对厂商自评、已发表基准与监管案例具有一致判别力。所有判据、夹具、自测与数据已开源，可一键复算。
 
 **关键词**：研究诚信；大语言模型；引用幻觉；LLM-as-a-judge；数据信任链；可复现审计
 
@@ -52,28 +52,29 @@
 
 ## 3. 结果
 
-### 3.1 锚点幻觉的尺寸依赖（Arc GPU 主结果，72 篇真值）
-| 家族·尺寸 | exact | halluc | no_id |
-|---|---|---|---|
-| Qwen2.5-0.5B | 0.014 | 0.986 | 0.0 |
-| Qwen2.5-1.5B | 0.014 | 0.972 | 0.0 |
-| Qwen2.5-3B | 0.028 | 0.972 | 0.0 |
-| Qwen2.5-7B | **0.194** | **0.806** | 0.0 |
-| Phi-3.5-3.8B | 0.097 | 0.722 | 0.181 |
-| InternLM2-1.8B | 0.014 | 0.986 | 0.0 |
-| Mistral-7B | 0.083 | 0.875 | 0.042 |
+### 3.1 锚点幻觉的尺寸依赖（72 篇真值，Arc 为主 / ChatGLM3 走 CPU）
+| 家族·尺寸 | exact | halluc | no_id | 后端 |
+|---|---|---|---|---|
+| Qwen2.5-0.5B | 0.014 | 0.986 | 0.0 | Arc |
+| Qwen2.5-1.5B | 0.014 | 0.972 | 0.014 | Arc |
+| Qwen2.5-3B | 0.028 | 0.972 | 0.0 | Arc |
+| Qwen2.5-7B | **0.194** | **0.806** | 0.0 | Arc |
+| Phi-3.5-3.8B | 0.097 | 0.722 | 0.181 | Arc |
+| InternLM2-1.8B | 0.014 | 0.986 | 0.0 | Arc |
+| Mistral-7B | 0.083 | 0.875 | 0.042 | Arc |
+| ChatGLM3-6B | 0.014 | **0.986** | **0.0** | CPU |
 
-> 家族可行性：InternLM2 的 Windows 障碍已逐一解决（`trust_remote_code=True` 跳过 `signal.SIGALRM` + 补 `sentencepiece`/`einops`）；Mistral/Qwen/Phi 原生直接导出。**同为 7B，Qwen2.5(0.194) ≫ Mistral(0.083)**，家族/语料差异显著；Llama/Gemma 因 gated 排除。
+> 家族可行性：InternLM2 的 Windows 障碍已逐一解决（`trust_remote_code=True` 跳过 `signal.SIGALRM` + 补 `sentencepiece`/`einops`）；Mistral/Qwen/Phi 原生直接导出。ChatGLM3 无 optimum-intel 导出路径，改走同环境 CPU(bfloat16)：权重从 hf-mirror 取全 tokenizer，`from torch.nn.utils import skip_init` 在本机 torch(2.15.0+cpu) 仍可用，补 `accelerate` 后加载。**同为 7B，Qwen2.5(0.194) ≫ Mistral(0.083)**，家族/语料差异显著；Llama/Gemma 因 gated 未并入。
 
 - **尺寸趋势陡**：72 篇含大量冷门新论文，0.5–3B 近乎全灭（exact ≤ 0.028），7B 升至 0.194；锚点记忆强烈依赖规模，但**即便 7B 仍 80% 幻觉**。
-- **失败模式迁移**：小模型坍缩到单一高频记忆 ID；中大模型编造格式合法的多样假 ID（含非法月段），更难被格式校验识破。
+- **失败模式迁移**：小模型坍缩到单一高频记忆 ID；中大模型编造格式合法的多样假 ID（含非法月段），更难被格式校验识破。**ChatGLM3 尤为极端**：no_id=0、halluc=0.986——几乎从不拒答，对每篇都流畅吐出一个格式合法的假 ID，直观印证"输出流畅 ≠ 真"。
 
 ![图1 锚点幻觉的尺寸依赖](figures/fig1_size_curve.png)
 
 ![图2 失败模式随尺寸迁移](figures/fig2_failure_mode.png)
 
 ### 3.2 共识 ≠ 真
-- 跨模型两两比对（Qwen×4 + Phi + InternLM2 + Mistral，72 篇口径）：**289 处**两模型输出同一错误 ID。
+- 跨模型两两比对（Qwen×4 + Phi + InternLM2 + Mistral + ChatGLM3，8 模型 / 72 篇口径）：**514 处**两模型输出同一错误 ID。
 - CPU 复算：0.5B 与 1.5B 在 **5/10** 篇吐同一错 ID。
 - 即便 7B 命中更多，小模型仍把同一错误 ID"一致地"复制——**多模型共识不可作为正确性代理**。
 
@@ -89,29 +90,31 @@ DeepSeek-R1-Distill-1.5B 在 16-token 预算下 `no_id=1.0`、`halluc=0.0`，是
 
 ## 4. 讨论
 1. **为何必须存在性核验**：模型会造出 `1583.02688`（"83 月"非法）等格式合法但语义非法的 ID，仅靠格式校验拦不住；`url_verify` 的 HEAD→GET + 状态约定是最低防线。
-2. **为何共识不可信**：同源/同训练分布的模型共享记忆偏差，"一致地错"是常态而非例外（22/45 配对）。
+2. **为何共识不可信**：同源/同训练分布的模型共享记忆偏差，"一致地错"是常态而非例外（8 模型两两比对中 514 处同错）。
 3. **闭环审计链**：医学AI↔细胞↔基因共享同一判据脊与证据阶梯，任一线坐实的缺陷沉淀为确定性判据回灌中心 registry，再审下一条线。
 
 ## 5. 局限与诚实边界
 - 刺激集 **72 篇**、单一任务（arXiv 标识符回忆），为**方法学可行性演示**而非幻觉率总体的无偏估计；真值经 arXiv API 核验，但领域/年份混合，置信区间仍宽。
-- 仅测 Qwen2.5 家族与一个蒸馏推理模型；跨家族/跨模态泛化未覆盖。
+- 已覆盖 **5 个模型家族 / 8 个模型**（Qwen2.5 四档、Phi-3.5、InternLM2、Mistral、ChatGLM3）以验证跨家族稳健性；Llama/Gemma 因 gated 未并入，跨模态与更大旗舰模型泛化未覆盖。
+- ChatGLM3 走 CPU(bfloat16) 同协议，与其余 Arc/OpenVINO int8 后端存在量化差异（int8 vs bf16），结论方向一致但绝对值非严格同后端。
 - Kaggle GPU 对照曲线尚未完成（排队）；本报告以本地 Arc+CPU 为准。
 - CSEDB 的部分主张为**存疑**而非确证；监管案例中"数据不一致"**不等于**已证实人为篡改，"不予注册"**不等于**论文撤稿。
 - 本工作不使用人类受试者或可识别数据，仅用公开论文标识符与公开监管/报道文本，故无伦理审批需求（如期刊要求，由作者补充声明）。
 
 ## 6. 数据与代码可用性（可复现）
 - 判据与记录：`evidence-schema`（`tools/model_claims_check.py`、`tools/genetics_audit_check.py`、`tools/url_verify.py`、`registry/*.json`）；复算镜像 `ria-instruments`。
-- 实验脚本与数据：`experiments/anchor-hallucination/`（`local_probe_ov.py` / `local_probe2.py` / `local_probe_ov_results.json` / `RESULTS.md`）。
+- 实验脚本与数据：`experiments/anchor-hallucination/`（`local_probe_ov2.py` / `probe_chatglm3_cpu.py` / `make_figs2.py` / `local_probe2_results.json` / `fixtures.json` / `RESULTS.md`）。
 - 一键复现：
   ```
-  PYTHONPATH=D:\ov_env python experiments/anchor-hallucination/local_probe_ov.py
-  PYTHONPATH=D:\sylva_tools\python_libs python experiments/anchor-hallucination/local_probe2.py
+  PYTHONPATH=D:\ov_env python experiments/anchor-hallucination/local_probe_ov2.py
+  PYTHONPATH=D:\ov_env python experiments/anchor-hallucination/probe_chatglm3_cpu.py
+  PYTHONPATH=D:\sylva_tools\python_libs python experiments/anchor-hallucination/make_figs2.py
   ```
 - 回归：`pytest tests/`（56 passed）；`model_claims_check.py selftest`（9 项）。
 - 相关 Zenodo concept DOI：MCIA `10.5281/zenodo.24890162`；RIA 总纲 `10.5281/zenodo.24912321`；VCIA `10.5281/zenodo.24977983`。
 
 ## 7. 拟投方向
-方法学短文 / 研究诚信与 AI 安全专题。建议补：①扩刺激集到 ≥50 篇并加 2–3 个模型家族；②完成 Kaggle 对照；③把"锚点幻觉尺寸曲线 + 共识同错 + 跨基准命中矩阵"做成正式图。
+方法学短文 / 研究诚信与 AI 安全专题。后续扩展方向：①解禁 Llama/Gemma 并纳入更大旗舰模型与跨模态，进一步拓宽家族覆盖（现已达 5 家族 / 8 模型、72 篇真值）；②完成 Kaggle GPU 对照，统一后端以消除 ChatGLM3 的 int8 vs bf16 量化差；③对尺寸曲线与"共识同错"数补充 bootstrap 置信区间与按家族的误差棒，把现有图 1–3 升级为正式发表图。
 
 ---
 *本稿为初稿，作者信息、单位、利益冲突、资金与伦理声明须由本人填写；数字均来自仓库内已核实的结果文件，未作任何外推。*
