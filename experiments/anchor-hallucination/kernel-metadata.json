@@ -1,5 +1,5 @@
 {
-  "id": "yimenglaoshi/ria-anchor-hallucination-size",
+  "id": "yimenglaoshi/ria-anchor-hallucination-vs-model-size",
   "title": "RIA Anchor Hallucination vs Model Size",
   "code_file": "anchor_hallucination.py",
   "language": "python",
