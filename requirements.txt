@@ -1,1 +1,1 @@
-ria-lint==0.4.0
+ria-lint==0.5.0

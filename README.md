@@ -282,7 +282,7 @@ evidence-schema/
 `tools/model_claims_check.py` 的 10 条**通用**判据（ANCHOR / BENCHLEAK / HEADLINE / LICENSE / ENDPOINT / COUNTERFACTUAL / REGSTATUS / MODELTRANSPARENCY / SHADOWDEF / METRICFLIP）已**委托给 [ria-lint](https://github.com/yimeng2026/ria-lint)**（单一事实源）；本仓仅保留 2 条模型专属判据（JUDGECONFLICT / TRUSTCHAIN）与全部案例夹具/登记。ANCHOR 回查注入本仓图谱镜像。运行前安装引擎：
 
 ```
-pip install "ria-lint==0.4.0"
+pip install "ria-lint==0.5.0"
 ```
 
 ## 🔗 L0 锚点图谱（共享单一事实源）

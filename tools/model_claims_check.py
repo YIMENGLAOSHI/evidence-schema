@@ -511,6 +511,28 @@ def selftest():
     return 0 if ok else 1
 
 
+def _local_provenance():
+    """回执 provenance: 本仓图谱镜像 anchors + ria-lint bundled criteria（与权威仓同算法可比）。"""
+    import os
+    from ria_lint import receipt as RC
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "registry")
+    ap = os.path.join(root, "anchors.json")
+    if os.path.exists(ap):
+        anchors = json.load(open(ap, encoding="utf-8"))["anchors"]
+        a_sha = RC.sha_array(anchors)
+    else:
+        a_sha = None
+    v = __import__("ria_lint").verify_integrity()
+    return {
+        "anchors_sha256": a_sha or v["anchors_actual"],
+        "criteria_sha256": v["criteria_actual"],
+        "node_count": v["node_count"],
+        "judgment_count": 12,  # 10 委托 ria-lint + 2 模型专属(JUDGECONFLICT/TRUSTCHAIN)
+        "source": "evidence-schema mirror + ria-lint engine",
+        "local_judgments": ["RIA-J-JUDGECONFLICT", "RIA-J-TRUSTCHAIN"],
+    }
+
+
 def main(argv):
     if len(argv) >= 2 and argv[1] == "selftest":
         return selftest()
@@ -523,6 +545,18 @@ def main(argv):
             for x in flags:
                 bad += 1
                 print("  -", x["judgment"], "|", x["detail"], "|", x["action"])
+        return 1 if bad else 0
+    if len(argv) >= 3 and argv[1] == "receipt":
+        from ria_lint import receipt as RC
+        prov = _local_provenance()
+        bad = 0
+        for path in argv[2:]:
+            rec = json.load(open(path, encoding="utf-8"))
+            flags = audit(rec)
+            bad += len(flags)
+            r = RC.build_receipt(flags, record_id=rec.get("id"), product=rec.get("product"),
+                                 provenance=prov, judgments_applied=[f["judgment"] for f in flags])
+            print(json.dumps({path: {"id": rec.get("id"), "receipt": r}}, ensure_ascii=False, indent=1))
         return 1 if bad else 0
     print(__doc__)
     return 2
