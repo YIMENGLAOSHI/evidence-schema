@@ -1,0 +1,66 @@
+{
+ "id": "CLAIM-MATBENCH-METRICFLIP-2026",
+ "product": "Matbench v0.1 classification leaderboard — 'ROC-AUC' metric",
+ "source": "materialsproject/matbench README note; issues #137, #181; matbench.materialsproject.org",
+ "recorded_on": "2026-12-14",
+ "finding": "Matbench 自述：v0.1 分类榜的 ROC-AUC 是对 0.5 阈值后的硬标签算的, 因此等于 balanced accuracy, 不是真 ROC-AUC, 且低估了提供概率的提交; 历史分数未重算。属'榜上写的是指标 X, 实际度量的是替身指标 Y'的替身指标(metric-flip)。",
+ "release": {
+  "claims_open": true,
+  "code_url": "https://github.com/materialsproject/matbench",
+  "license": "BSD-3-Clause"
+ },
+ "evaluation": {
+  "leakage_screening": {
+   "declared": true,
+   "scope": "固定 train/val/test 划分"
+  }
+ },
+ "claims": [
+  {
+   "text": "分类任务以 ROC-AUC 报告并排序",
+   "headline": true,
+   "public_benchmark_avg": null,
+   "margin_ablation": null
+  }
+ ],
+ "metric_flip": {
+  "claimed_metric": "ROC-AUC",
+  "actual_computed_metric": "balanced accuracy at threshold 0.5 (hard labels)",
+  "direction": "understates probability-providing submissions; ranks can differ from true ROC-AUC",
+  "status": "acknowledged by maintainers; historical scores not recomputed"
+ },
+ "anchors": [
+  {
+   "kind": "url",
+   "value": "matbench repo (README note)",
+   "url": "https://github.com/materialsproject/matbench",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T11:32:05"
+  },
+  {
+   "kind": "url",
+   "value": "matbench issue #137",
+   "url": "https://github.com/materialsproject/matbench/issues/137",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T11:32:07"
+  },
+  {
+   "kind": "url",
+   "value": "matbench issue #181",
+   "url": "https://github.com/materialsproject/matbench/issues/181",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T11:32:08"
+  },
+  {
+   "kind": "url",
+   "value": "matbench leaderboard",
+   "url": "https://matbench.materialsproject.org/",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T11:32:10"
+  }
+ ]
+}
