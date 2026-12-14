@@ -9,6 +9,10 @@
   RIA-J-ANCHOR       anchor_existence_check    主张锚点须带存在性核验状态
   RIA-J-JUDGECONFLICT  judge_conflict          LLM 裁判与被评模型同族须声明裁判独立性
   RIA-J-ENDPOINT     endpoint_surrogate        以替代终点宣称"胜过人"须声明终点类型
+  RIA-J-TRUSTCHAIN   data_trust_chain          有效性/注册主张的原始↔汇总↔发表不一致须调和
+  RIA-J-COUNTERFACTUAL counterfactual_control_disclosure 数字孪生/合成对照充当对照须声明对照设计
+  RIA-J-REGSTATUS    regulatory_status_precision 监管认可/对齐须区分 final/draft/厂商自述覆盖
+  RIA-J-MODELTRANSPARENCY model_transparency   影响决策的专有模型须可独立复算或有第三方核查
 
 用法：
   python tools/model_claims_check.py check FILE...    # 审 claim 记录(JSON)
@@ -234,9 +238,62 @@ def trust_chain(record):
     return []
 
 
+def counterfactual_control_disclosure(record):
+    """RIA-J-COUNTERFACTUAL：以数字孪生/合成对照充当或缩减对照臂者，必须并列声明对照设计
+    （保留随机对照 / 仅协变量校正 / 完全合成对照）与其可比性依据；主张'替代/减少对照臂'却未声明
+    方法学实为协变量校正（随机对照仍须保留）→ 缺陷（标题降级）。一手锚点：Unlearn.AI PROCOVA
+    —— EMA 2022 认可的是把神经网络预后分当 ANCOVA 协变量，随机对照仍须保留，省的是样本量不是对照。"""
+    flags = []
+    for c in record.get("claims", []):
+        if c.get("synthetic_or_twin_control") and not c.get("control_design_declared", False):
+            flags.append({
+                "judgment": "RIA-J-COUNTERFACTUAL",
+                "claim": c.get("text", "")[:80],
+                "detail": "主张以数字孪生/合成对照充当或缩减对照臂，但未声明是否保留随机对照/"
+                          "是否仅为协变量校正（反事实对照的可比性假设未披露）",
+                "action": "标题并列声明对照设计（保留随机对照 / 仅协变量校正 / 完全合成对照）"
+                          "与可比性依据；否则降级为 'counterfactual-control-undeclared'",
+            })
+    return flags
+
+
+def regulatory_status_precision(record):
+    """RIA-J-REGSTATUS：声称'监管已认可/对齐'者，必须区分 final / draft / 厂商自述'被现有指南
+    覆盖'；把草案或厂商口径写成'已认可'且未标注精确状态 → 缺陷。一手锚点：PROCOVA（EMA 认可的是
+    协变量校正法；FDA 未单独认可，仅厂商自述'被现有指南覆盖'；FDA 外部对照/AI 指南均为草案）。"""
+    reg = record.get("regulatory") or {}
+    if reg.get("claims_qualified") and not reg.get("status_declared", False):
+        return [{
+            "judgment": "RIA-J-REGSTATUS",
+            "claim": record.get("product", ""),
+            "detail": "宣称监管认可/对齐但未标注精确状态（实际：%s）"
+                      % (reg.get("actual_status") or "未注明：草案/厂商自述覆盖/仅方法学认可"),
+            "action": "区分 final / draft / self-reported-covered 并逐条标注；"
+                      "'认可方法类'≠'认可具体模型实现'",
+        }]
+    return []
+
+
+def model_transparency(record):
+    """RIA-J-MODELTRANSPARENCY：影响监管/有效性主张的专有模型，须提供可独立复算的规格或第三方核查
+    路径；仅给分数不给模型 → 缺陷（证据级不得升级为 machine_checked）。一手锚点：PROCOVA 预后分为
+    专有黑箱，EMA AI 生命周期反思文件要求影响监管决策的模型须完整可追溯文档。"""
+    mt = record.get("model_transparency") or {}
+    if mt.get("model_drives_claim") and not (mt.get("spec_reproducible") or mt.get("third_party_check")):
+        return [{
+            "judgment": "RIA-J-MODELTRANSPARENCY",
+            "claim": record.get("product", ""),
+            "detail": "专有模型驱动有效性/监管主张，但无可独立复算的规格、亦无第三方核查路径",
+            "action": "公开模型规格/权重或提供第三方重算；否则主张不得升级为 machine_checked",
+        }]
+    return []
+
+
 JUDGMENTS = (benchmark_leakage_check, headline_decomposition,
              license_completeness, anchor_existence_check,
-             judge_conflict, endpoint_surrogate, trust_chain)
+             judge_conflict, endpoint_surrogate, trust_chain,
+             counterfactual_control_disclosure, regulatory_status_precision,
+             model_transparency)
 
 
 def audit(record):
@@ -390,6 +447,34 @@ ANCHOR_TRUSTCLEAN = {
                          "mismatches": [], "reconciled": True},
 }
 
+# 数字孪生/合成对照（2026-12-14 触发：MRCT 中心 webinar + arXiv:2605.12832 + Unlearn 自述）
+ANCHOR_PROCVA = {
+    "id": "ANCHOR-PROCVA-2026",
+    "product": "Unlearn.AI PROCOVA / Digital Twins (synthetic control)",
+    "source": "Unlearn blog 2025-12-04; MRCT webinar 2025-11-18; arXiv:2605.12832",
+    "release": {"claims_open": False},
+    "claims": [
+        {"text": "EMA-qualified & FDA-aligned；10–20% 方差下降 → 20–30% 对照臂缩减而不损功效",
+         "headline": True, "synthetic_or_twin_control": True, "control_design_declared": False},
+        {"text": "数字孪生作为单臂试验合成对照，减少/替代安慰剂臂",
+         "headline": True, "synthetic_or_twin_control": True, "control_design_declared": False},
+    ],
+    "regulatory": {"claims_qualified": True, "status_declared": False,
+                   "actual_status": "EMA 2022 仅认可协变量校正法；FDA 未单独认可(厂商自述'被现有指南覆盖')；FDA 外部对照/AI 指南为草案"},
+    "model_transparency": {"model_drives_claim": True, "spec_reproducible": False, "third_party_check": False},
+}
+
+ANCHOR_TWINCLEAN = {
+    "id": "ANCHOR-TWINCLEAN",
+    "product": "hypothetical-twin-clean",
+    "release": {"claims_open": False},
+    "claims": [{"text": "数字孪生预后分作 ANCOVA 协变量校正，保留随机对照臂",
+                "headline": True, "synthetic_or_twin_control": True, "control_design_declared": True}],
+    "regulatory": {"claims_qualified": True, "status_declared": True,
+                   "actual_status": "EMA final qualification of covariate-adjustment method class; FDA draft guidance"},
+    "model_transparency": {"model_drives_claim": True, "spec_reproducible": True, "third_party_check": False},
+}
+
 
 def selftest():
     ok = True
@@ -465,6 +550,21 @@ def selftest():
               [x["judgment"] for x in audit(ANCHOR_TRUSTCLEAN)])
     else:
         print("PASS trustclean: 一致性已核验调和 不误报")
+    # 9) 数字孪生/合成对照：三条新判据必须全触发（PROCOVA 为 anchor_case）
+    got = sorted({x["judgment"] for x in audit(ANCHOR_PROCVA)})
+    want = ["RIA-J-COUNTERFACTUAL", "RIA-J-MODELTRANSPARENCY", "RIA-J-REGSTATUS"]
+    if got != want:
+        ok = False
+        print("FAIL procva: expect", want, "got", got)
+    else:
+        print("PASS procva: 反事实对照/监管状态/模型透明度 三判据全触发")
+    # 10) 正面控制：已声明对照设计 + 已标注监管状态 + 可复算 → 零误报
+    f = audit(ANCHOR_TWINCLEAN)
+    if f:
+        ok = False
+        print("FAIL twinclean: expect none, got", [x["judgment"] for x in f])
+    else:
+        print("PASS twinclean: 声明齐备零误报")
     return 0 if ok else 1
 
 

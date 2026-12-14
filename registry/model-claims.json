@@ -120,6 +120,57 @@
         "facts": "声明 mismatches 为空或已 reconciled 并附原始层锚点",
         "expected": "PASSES"
       }
+    },
+    {
+      "id": "RIA-J-COUNTERFACTUAL",
+      "name": "counterfactual_control_disclosure",
+      "statement": "以数字孪生/合成对照充当或缩减对照臂者，必须并列声明对照设计（保留随机对照 / 仅协变量校正 / 完全合成对照）及其可比性假设；主张'替代/减少对照臂'而方法学实为协变量校正（随机对照仍须保留）且未声明 ⇒ 缺陷（标题降级）。",
+      "formal": "synthetic_or_twin_control ∧ ¬control_design_declared ⇒ DEFECT(downgrade)",
+      "severity": "headline-must-declare-control-design",
+      "anchor_case": {
+        "product": "Unlearn.AI PROCOVA / Digital Twins (synthetic control)",
+        "facts": "对外称'数字孪生可缩减/替代对照臂、20–30% 对照缩减'；EMA 2022 实际认可的是把神经网络预后分当 ANCOVA 协变量，随机对照臂仍须保留——省的是样本量不是随机对照；标题未并列声明对照设计",
+        "expected": "FIRES"
+      },
+      "positive_control": {
+        "product": "hypothetical-twin-clean",
+        "facts": "标题明确'预后分作 ANCOVA 协变量校正、保留随机对照臂'，control_design_declared=true",
+        "expected": "PASSES"
+      }
+    },
+    {
+      "id": "RIA-J-REGSTATUS",
+      "name": "regulatory_status_precision",
+      "statement": "声称'监管已认可/对齐'者，必须区分 final / draft / 厂商自述'被现有指南覆盖'；把草案或厂商口径写成'已认可'且未标注精确状态 ⇒ 缺陷。认可方法类 ≠ 认可具体模型实现。",
+      "formal": "claims_qualified ∧ ¬status_declared ⇒ DEFECT",
+      "severity": "claim-downgrade: 标注 'regulatory-status-imprecise'",
+      "anchor_case": {
+        "product": "Unlearn.AI PROCOVA",
+        "facts": "宣称 'EMA-qualified & FDA-aligned'；实际 FDA 未单独认可（仅厂商自述被现有协变量校正指南覆盖），FDA 外部对照(2023-02)/AI 药物开发(2025-01)均为草案，EMA 外部对照专门指南 2026 仍为概念文件；未逐条标注状态",
+        "expected": "FIRES"
+      },
+      "positive_control": {
+        "product": "hypothetical-twin-clean",
+        "facts": "标注 'EMA final qualification of covariate-adjustment method class; FDA draft guidance'，status_declared=true",
+        "expected": "PASSES"
+      }
+    },
+    {
+      "id": "RIA-J-MODELTRANSPARENCY",
+      "name": "model_transparency",
+      "statement": "影响监管/有效性主张的专有模型，须提供可独立复算的规格或第三方核查路径；仅给分数不给模型 ⇒ 缺陷（证据级不得升级为 machine_checked）。",
+      "formal": "model_drives_claim ∧ ¬(spec_reproducible ∨ third_party_check) ⇒ DEFECT(upgrade-block)",
+      "severity": "upgrade-block: 标注 'model-not-independently-reproducible'",
+      "anchor_case": {
+        "product": "Unlearn.AI PROCOVA",
+        "facts": "驱动有效性/监管主张的预后分为专有黑箱模型，未公开可独立重编的规格，亦无第三方重算路径；EMA AI 生命周期反思文件要求影响监管决策的模型须完整可追溯文档",
+        "expected": "FIRES"
+      },
+      "positive_control": {
+        "product": "hypothetical-twin-clean",
+        "facts": "spec_reproducible=true（公开可重编规格或权重）",
+        "expected": "PASSES"
+      }
     }
   ],
   "honest_boundaries": [

@@ -133,6 +133,38 @@ class AnchorRegression(unittest.TestCase):
         self.assertNotIn("RIA-J-TRUSTCHAIN",
                          [f["judgment"] for f in M.audit(rec)])
 
+    # ---------------- 数字孪生/合成对照 三判据 ----------------
+    def test_procva_fires_three_new(self):
+        got = sorted({f["judgment"] for f in M.audit(M.ANCHOR_PROCVA)})
+        self.assertEqual(got, ["RIA-J-COUNTERFACTUAL", "RIA-J-MODELTRANSPARENCY",
+                               "RIA-J-REGSTATUS"])
+
+    def test_twinclean_passes(self):
+        self.assertEqual(M.audit(M.ANCHOR_TWINCLEAN), [])
+
+    def test_counterfactual_declared_suppresses(self):
+        rec = {"id": "x", "product": "p", "release": {"claims_open": False},
+               "claims": [{"text": "twin", "headline": True,
+                           "synthetic_or_twin_control": True,
+                           "control_design_declared": True}]}
+        self.assertNotIn("RIA-J-COUNTERFACTUAL",
+                         [f["judgment"] for f in M.audit(rec)])
+
+    def test_regstatus_declared_suppresses(self):
+        rec = {"id": "x", "product": "p", "release": {"claims_open": False},
+               "claims": [],
+               "regulatory": {"claims_qualified": True, "status_declared": True}}
+        self.assertNotIn("RIA-J-REGSTATUS",
+                         [f["judgment"] for f in M.audit(rec)])
+
+    def test_model_transparency_reproducible_passes(self):
+        rec = {"id": "x", "product": "p", "release": {"claims_open": False},
+               "claims": [],
+               "model_transparency": {"model_drives_claim": True,
+                                      "spec_reproducible": True, "third_party_check": False}}
+        self.assertNotIn("RIA-J-MODELTRANSPARENCY",
+                         [f["judgment"] for f in M.audit(rec)])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,7 +16,8 @@
 - **结论**：本记录所引锚点均真实存在，**无 RIA-J-ANCHOR 缺陷**。
 - **诚实边界**：EMA CHMP 2022 认可意见、FDA 2023-02 外部对照草案、FDA 2025-01 AI 草案的**官方 URL 本轮未逐字捕获**，依本项目"共识≠真、不臆造 URL"原则**不猜测添加**，仅以文字记入 `counter_evidence`，标为待补锚（gap）。
 
-## 2. 现有判据命中（A）：`flags=0`（7/7 全部不触发）
+## 2. 判据命中（A）
+### 2a 原有 7 条：`flags=0`（全部不触发）
 逐条说明为何不适用（非漏报，是射程之外）：
 
 | 判据 | 结果 | 原因 |
@@ -29,6 +30,17 @@
 | RIA-J-TRUSTCHAIN | 不触发 | 无已声明的"原始↔汇总↔发表"数据不一致 |
 | RIA-J-ANCHOR | 不触发 | 锚点全部核验通过（见 §1） |
 
+### 2b 新增三条判据后（本次实现并入代码）：`flags=4`
+把 PROCOVA 的公开主张按新判据字段登记后，`model_claims_check.py check` 触发：
+
+| 判据 | 结果 | 命中点 |
+|---|---|---|
+| RIA-J-COUNTERFACTUAL | 触发（×2 条主张） | 称"缩减/替代对照臂"但未声明对照设计（随机对照仍须保留 / 仅协变量校正） |
+| RIA-J-REGSTATUS | 触发 | "EMA-qualified & FDA-aligned"未区分 final/draft/厂商自述覆盖 |
+| RIA-J-MODELTRANSPARENCY | 触发 | 专有黑箱预后模型驱动有效性主张，无可复算规格/第三方核查 |
+
+> `selftest` 共 11 项全过：`procva` 三判据全触发、`twinclean` 正面控制零误报。
+
 ## 3. 关键发现：覆盖缺口（不是"PROCOVA 没问题"）
 PROCOVA 的真实诚信风险**不在现有七判据射程内**，但客观存在：
 - **协变量校正被扩大为"替代/减少对照臂"**：EMA 2022 认可的是把神经网络预后分当 ANCOVA 协变量，**随机对照臂仍须保留**——省的是样本量，不是随机对照。
@@ -38,8 +50,8 @@ PROCOVA 的真实诚信风险**不在现有七判据射程内**，但客观存�
 
 → 现有判据放行 + 上述风险未被捕捉 = **判据组对"预测模型充当对照"类主张存在系统性盲区**。
 
-## 4. 候选新判据（提案，未并入代码）
-延续 METHODS §4.3"闭环审计链"：把本例固化为可回归判据，建议新增三条：
+## 4. 新增判据（已并入 `model_claims_check.py` + `registry/model-claims.json`，selftest 覆盖）
+延续 METHODS §4.3"闭环审计链"：把本例固化为可回归判据，新增三条：
 
 - **RIA-J-COUNTERFACTUAL（反事实对照披露）**
   `claims_synthetic_or_twin_control ∧ ¬control_design_declared ⇒ DEFECT(downgrade)`
@@ -61,4 +73,5 @@ PROCOVA 的真实诚信风险**不在现有七判据射程内**，但客观存�
 ```
 PYTHONPATH=D:\sylva_tools\python_libs python tools/url_verify.py experiments/digital-twin-audit/unlearn-procova.claim.json
 PYTHONPATH=D:\sylva_tools\python_libs python tools/model_claims_check.py check experiments/digital-twin-audit/unlearn-procova.claim.json
+PYTHONPATH=D:\sylva_tools\python_libs python tools/model_claims_check.py selftest
 ```

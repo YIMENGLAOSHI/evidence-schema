@@ -16,20 +16,35 @@
   "compared_models": [],
   "judge_independence_declared": false
  },
- "claims": [
-  {
-   "text": "EMA-qualified & FDA-aligned; 跨 ALS/阿尔茨海默/亨廷顿回顾分析显示 10–20% 方差下降 → 20–30% 对照臂缩减而不损统计功效",
-   "headline": true,
-   "public_benchmark_avg": null,
-   "margin_ablation": null
+  "claims": [
+    {
+      "text": "EMA-qualified & FDA-aligned; 跨 ALS/阿尔茨海默/亨廷顿回顾分析显示 10–20% 方差下降 → 20–30% 对照臂缩减而不损统计功效",
+      "headline": true,
+      "public_benchmark_avg": null,
+      "margin_ablation": null,
+      "synthetic_or_twin_control": true,
+      "control_design_declared": false
+    },
+    {
+      "text": "数字孪生可作为单臂试验的合成对照(为每位受试者生成反事实结局), 在随机化不伦理时减少/替代安慰剂臂",
+      "headline": true,
+      "superior_to_humans": false,
+      "endpoint": null,
+      "synthetic_or_twin_control": true,
+      "control_design_declared": false
+    }
+  ],
+  "regulatory": {
+    "claims_qualified": true,
+    "status_declared": false,
+    "actual_status": "EMA 2022 CHMP 仅认可协变量校正法(随机对照仍须保留); FDA 未单独认可, 厂商自述'被现有指南覆盖'; FDA 外部对照(2023-02)与 AI 药物开发(2025-01)指南均为草案; EMA 外部对照专门指南 2026 仍为概念文件"
   },
-  {
-   "text": "数字孪生可作为单臂试验的合成对照(为每位受试者生成反事实结局), 在随机化不伦理时减少/替代安慰剂臂",
-   "headline": true,
-   "superior_to_humans": false,
-   "endpoint": null
-  }
- ],
+  "model_transparency": {
+    "model_drives_claim": true,
+    "spec_reproducible": false,
+    "third_party_check": false,
+    "note": "专有黑箱预后模型; EMA AI 生命周期反思文件要求影响监管决策的模型须完整可追溯文档"
+  },
  "counter_evidence": [
   "EMA 2022 CHMP 认可的是 PROCOVA 作为'协变量校正法'(把神经网络预后分当作 ANCOVA 协变量), 随机对照臂仍须保留——省的是样本量, 不是随机对照本身; '替代对照组'是对认可的扩大化解读",
   "FDA 未单独认可 PROCOVA; 按 Unlearn 自述 FDA 认为其已被现有协变量校正指南覆盖(Fisher 2024)——'FDA-aligned'系厂商口径, 非正式 qualification",
