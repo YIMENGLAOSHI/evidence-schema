@@ -277,6 +277,24 @@ evidence-schema/
 
 
 
+## 🔗 L0 锚点图谱（共享单一事实源）
+
+`RIA-J-ANCHOR` 的回查依赖 **L0 已验证锚点图谱**。权威源在姊妹仓
+[`materials-ria-audit`](https://github.com/yimeng2026/materials-ria-audit) 的 `registry/anchors.json`
+（由该仓 `tools/recheck.py` 每月复验 url/doi 并自动开 drift issue）。本仓 `registry/anchors.json`
+是**派生镜像**，由 `tools/sync_anchors.py` 生成，只复制 + 记录 `source / anchors_sha256 / mirrored_at`，
+**绝不手改 verified**（generate-don't-author）。两仓读同一图谱、判据语义一致，避免各存各的核验态而漂移。
+
+```
+python3 tools/sync_anchors.py            # 从权威源刷新镜像
+python3 tools/sync_anchors.py --check    # 只比对 sha256；漂移则退出码 3（CI 阻断，网络不可达不阻断）
+python3 tools/anchor_lookup.py --resolve <URL 或 DOI>   # 查询节点核验态
+```
+
+CI 的「Anchor mirror sync check」步骤保证：若权威图谱已变而镜像未同步，PR 会被拦下提示重跑 sync。
+
+
+
 ## 许可证
 
 

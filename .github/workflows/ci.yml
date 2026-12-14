@@ -24,3 +24,13 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: SID gate selftest
         run: python3 tools/synthesis_check.py selftest
+      - name: Anchor mirror sync check (single source of truth)
+        run: |
+          set +e
+          python3 tools/sync_anchors.py --check
+          rc=$?
+          case $rc in
+            0) echo "mirror in sync"; exit 0;;
+            2) echo "authoritative graph unreachable in CI; non-blocking"; exit 0;;
+            *) echo "ANCHOR MIRROR DRIFT or invalid (rc=$rc); run: python3 tools/sync_anchors.py"; exit 1;;
+          esac

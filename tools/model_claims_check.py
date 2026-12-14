@@ -111,21 +111,40 @@ def license_completeness(record):
     return flags
 
 
+def _graph_status(a):
+    """L0 锚点图谱回查：记录自带 verified 为空时，用派生镜像 registry/anchors.json 的核验状态。
+
+    单一事实源：权威图谱在 materials-ria-audit（由其 tools/recheck.py 每月复验），
+    本仓 registry/anchors.json 为 sync_anchors.py 生成的派生镜像。无镜像/未命中→None。
+    """
+    try:
+        import anchor_lookup as AL
+        g = AL.resolve(url=a.get("url"), doi=a.get("doi"))
+        return g.get("verified") if g else None
+    except Exception:
+        return None
+
+
 def anchor_existence_check(record):
     """RIA-J-ANCHOR：记录引用的锚点（URL/DOI）必须带存在性核验状态。
 
     verified=true → 通过；false → 缺陷（引用不存在/404）；
-    缺失或 null → 记 gap（unverified），不得升级为 machine_checked。
-    核验由 tools/url_verify.py 执行并写回，判据本身零网络。
+    缺失或 null → 回查 L0 图谱：图谱 verified=true → 通过；否则记 gap，不得升级为 machine_checked。
+    核验由 tools/url_verify.py（materials 图谱）/tools/sync_anchors.py（本仓镜像）执行，判据本身零网络。
     """
     flags = []
     for a in record.get("anchors", []):
         v = a.get("verified")
+        via_graph = False
+        if v is None:
+            v = _graph_status(a)
+            via_graph = v is not None
         if v is False:
             flags.append({
                 "judgment": "RIA-J-ANCHOR",
                 "claim": a.get("kind", "anchor"),
-                "detail": "锚点不存在或核验失败：%s" % a.get("value"),
+                "detail": "锚点不存在或核验失败：%s%s"
+                          % (a.get("value"), "（据 L0 图谱）" if via_graph else ""),
                 "action": "修正引用或降级主张",
             })
     return flags

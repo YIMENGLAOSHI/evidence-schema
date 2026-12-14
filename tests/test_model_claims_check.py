@@ -182,6 +182,45 @@ class AnchorRegression(unittest.TestCase):
     def test_metricflip_disclosed_passes(self):
         self.assertEqual(M.audit(M.ANCHOR_METRICFLIP_DISCLOSED), [])
 
+    # ---------------- RIA-J-ANCHOR 图谱回查（单一事实源） ----------------
+    def test_anchor_reader_mirror_has_lk99(self):
+        import anchor_lookup as AL
+        node = AL.resolve(url="https://arxiv.org/abs/2307.12008")
+        self.assertIsNotNone(node)
+        self.assertTrue(node["verified"])
+
+    def test_anchor_reader_mirror_resolve_miss(self):
+        import anchor_lookup as AL
+        self.assertIsNone(AL.resolve(url="https://nonexistent.example/zzz"))
+
+    def test_anchor_null_verified_graph_confirms_ok(self):
+        # verified 缺省 -> 回查镜像; matbench 在图谱 verified=true -> 不报 ANCHOR
+        rec = {"id": "x", "product": "p", "release": {"claims_open": False}, "claims": [],
+               "anchors": [{"kind": "url", "value": "matbench",
+                            "url": "https://github.com/materialsproject/matbench",
+                            "verified": None}]}
+        self.assertNotIn("RIA-J-ANCHOR", [f["judgment"] for f in M.audit(rec)])
+
+    def test_anchor_null_verified_graph_dead_fires(self):
+        # 图谱回查为 False -> 触发 ANCHOR, 且标注"据 L0 图谱"
+        orig = M._graph_status
+        try:
+            M._graph_status = lambda a: False
+            rec = {"id": "x", "product": "p", "release": {"claims_open": False}, "claims": [],
+                   "anchors": [{"kind": "url", "value": "ghost", "url": "http://x", "verified": None}]}
+            flags = [f for f in M.audit(rec) if f["judgment"] == "RIA-J-ANCHOR"]
+            self.assertEqual(len(flags), 1)
+            self.assertIn("据 L0 图谱", flags[0]["detail"])
+        finally:
+            M._graph_status = orig
+
+    def test_anchor_explicit_false_fires_without_graph(self):
+        rec = {"id": "x", "product": "p", "release": {"claims_open": False}, "claims": [],
+               "anchors": [{"kind": "url", "value": "bad", "url": "http://x", "verified": False}]}
+        flags = [f for f in M.audit(rec) if f["judgment"] == "RIA-J-ANCHOR"]
+        self.assertEqual(len(flags), 1)
+        self.assertNotIn("据 L0 图谱", flags[0]["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()
