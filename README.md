@@ -309,6 +309,6 @@ CI 的「Anchor mirror sync check」步骤保证：若权威图谱已变而镜�
 | [garden-fcf](https://github.com/yimeng2026/garden-fcf) | FCF schema 来源 |
 | [garden-index](https://github.com/yimeng2026/garden-index) | 目录交叉核对 |
 | [materials-ria-audit](https://github.com/yimeng2026/materials-ria-audit) | L0 锚点图谱权威源（本仓镜像同步自此） |
-| [ria-lint](https://github.com/yimeng2026/ria-lint) · [DOI 10.5281/zenodo.25180763](https://doi.org/10.5281/zenodo.25180763) | L0 锚点图谱的只读 pip 查询工具 + 判据 lint（CLI + API） |
+| [ria-lint](https://github.com/yimeng2026/ria-lint) · [DOI 10.5281/zenodo.25180762](https://doi.org/10.5281/zenodo.25180762) | L0 锚点图谱的只读 pip 查询工具 + 判据 lint（CLI + API） |
 
 **完整目录**：[garden-index](https://github.com/yimeng2026/garden-index)
