@@ -175,3 +175,6 @@ SAT∉P"，而是**以公理形态把答案写进前提**。对应 **SID-F2（�
 名称级比对是**必要非充分**：不同名也可能数学等价（需人工/编译核验）；
 且由于该包**从未编译成功**，以上均非 kernel 事实。明细 CSV：
 `reports/toe-sylva-axioms-mathlib-provenance-dfc8b03747.csv`（260 行）。
+
+## 12. 判据固化（跨域）
+本审计的"替身对象"教训（§11 的 `riemannZeta` 遮蔽、结论只关于替身）已固化为确定性判据 **`RIA-J-SHADOWDEF`**（`tools/model_claims_check.py` + `registry/model-claims.json`，selftest/pytest 覆盖），本 TOE-SYLVA 案例即其 **anchor_case**。同一判据经材料线复用并验证：LK-99 的"超导"证据实为 Cu₂S 杂质替身（见 `github.com/yimeng2026/materials-ria-audit`，`experiments/lk99/`）——一条判据同时覆盖形式化数学与凝聚态实验，落实 §4.3 的跨域闭环审计链。姊妹判据 **`RIA-J-METRICFLIP`**（替身指标，Matbench ROC-AUC=阈值BA，真实提交 9 模型 70 行验证）同源。
