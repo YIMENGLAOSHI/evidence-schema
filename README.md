@@ -285,6 +285,8 @@ evidence-schema/
 pip install "ria-lint==0.5.0"
 ```
 
+可复现回执：`python3 tools/model_claims_check.py receipt <claim.json>` 输出带 `core_sha256` 的回执（含本仓图谱镜像 + bundled criteria 的 sha256，与 materials-ria-audit 同值 982bef…/c7ef6f…），`judgments_applied` 标注命中的判据（含本仓专属 JUDGECONFLICT / TRUSTCHAIN）。回执核心逻辑在 ria-lint（单一事实源）。
+
 ## 🔗 L0 锚点图谱（共享单一事实源）
 
 `RIA-J-ANCHOR` 的回查依赖 **L0 已验证锚点图谱**。权威源在姊妹仓
