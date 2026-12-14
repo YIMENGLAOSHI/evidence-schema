@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: install (engine = ria-lint single source)
+        run: python3 -m pip install "ria-lint @ git+https://github.com/yimeng2026/ria-lint.git@v0.4.0"
       - name: Selftest
         run: python3 tools/evidence_check.py selftest
       - name: Validate this repository

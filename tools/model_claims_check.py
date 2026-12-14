@@ -27,6 +27,8 @@ import json
 import re
 import sys
 
+import ria_lint as RL   # 10 条通用判据的单一事实源: github.com/yimeng2026/ria-lint
+
 HEADLINE_SHARE_THRESHOLD = 0.5
 
 
@@ -41,74 +43,18 @@ def _iter(obj, key):
 
 
 def benchmark_leakage_check(record):
-    """RIA-J-BENCHLEAK：任一 headline 主张引用公开基准均分，而评估面未声明
-    训练×公开基准测试集重叠筛查 → 缺陷（降级）。"""
-    flags = []
-    declared = _iter(record, "evaluation.leakage_screening.declared")
-    for c in record.get("claims", []):
-        avg = c.get("public_benchmark_avg")
-        if c.get("headline") and avg:
-            if declared is not True:
-                flags.append({
-                    "judgment": "RIA-J-BENCHLEAK",
-                    "claim": c.get("text", "")[:80],
-                    "detail": "公开基准均分 %s（%s 项）作标题主张，"
-                              "未声明训练×公开基准测试集重叠筛查"
-                              % (avg.get("score"), avg.get("n_benchmarks")),
-                    "action": "headline 标注 overlap-screening-undeclared；"
-                              "或补筛查证据后复审",
-                })
-    return flags
+    """RIA-J-BENCHLEAK：委托 ria-lint（单一事实源）；见 registry/model-claims.json。"""
+    return RL.lint.benchmark_leakage_check(record)
 
 
 def headline_decomposition(record):
-    """RIA-J-HEADLINE：均值领先由单一任务组主导（剔除后领先衰减超阈值）
-    且标题未并列分解 → 缺陷。"""
-    flags = []
-    for c in record.get("claims", []):
-        ma = c.get("margin_ablation")
-        if not ma:
-            continue
-        base = ma.get("avg_margin")
-        if not base:
-            continue
-        for ab in ma.get("ablations", []):
-            m2 = ab.get("margin")
-            if m2 is None:
-                continue
-            share = 1.0 - (m2 / base)
-            if share > HEADLINE_SHARE_THRESHOLD \
-                    and not ma.get("decomposition_declared_in_headline", False):
-                flags.append({
-                    "judgment": "RIA-J-HEADLINE",
-                    "claim": c.get("text", "")[:80],
-                    "detail": "剔除[%s]后领先 %s→%s（单任务组贡献 %.0f%% > %.0f%%），"
-                              "标题仅报均值未分解"
-                              % (ab.get("remove"), base, m2, share * 100,
-                                 HEADLINE_SHARE_THRESHOLD * 100),
-                    "action": "headline 必须并列分解数字",
-                })
-            break  # 每组主张只判最强消融
-    return flags
+    """RIA-J-HEADLINE：委托 ria-lint。"""
+    return RL.lint.headline_decomposition(record)
 
 
 def license_completeness(record):
-    """RIA-J-LICENSE：宣称开源（有权重/代码 URL）而 license 缺失 → 缺陷。"""
-    flags = []
-    rel = record.get("release") or {}
-    claims_open = rel.get("claims_open",
-                          bool(rel.get("weights_url") or rel.get("code_url")))
-    if claims_open:
-        lic = rel.get("license")
-        if not lic or not str(lic).strip():
-            flags.append({
-                "judgment": "RIA-J-LICENSE",
-                "claim": record.get("product", ""),
-                "detail": "宣称开源（weights=%s code=%s）但 license 缺失"
-                          % (bool(rel.get("weights_url")), bool(rel.get("code_url"))),
-                "action": "补 license 登记与文件后方可标注'开源'",
-            })
-    return flags
+    """RIA-J-LICENSE：委托 ria-lint。"""
+    return RL.lint.license_completeness(record)
 
 
 def _graph_status(a):
@@ -126,28 +72,11 @@ def _graph_status(a):
 
 
 def anchor_existence_check(record):
-    """RIA-J-ANCHOR：记录引用的锚点（URL/DOI）必须带存在性核验状态。
+    """RIA-J-ANCHOR：委托 ria-lint 实现，ANCHOR 回查注入本仓图谱镜像 `_graph_status`。
 
-    verified=true → 通过；false → 缺陷（引用不存在/404）；
-    缺失或 null → 回查 L0 图谱：图谱 verified=true → 通过；否则记 gap，不得升级为 machine_checked。
-    核验由 tools/url_verify.py（materials 图谱）/tools/sync_anchors.py（本仓镜像）执行，判据本身零网络。
+    判据逻辑单一事实源在 ria-lint；本仓只贡献"用哪张图谱"（sync_anchors.py 派生镜像）。
     """
-    flags = []
-    for a in record.get("anchors", []):
-        v = a.get("verified")
-        via_graph = False
-        if v is None:
-            v = _graph_status(a)
-            via_graph = v is not None
-        if v is False:
-            flags.append({
-                "judgment": "RIA-J-ANCHOR",
-                "claim": a.get("kind", "anchor"),
-                "detail": "锚点不存在或核验失败：%s%s"
-                          % (a.get("value"), "（据 L0 图谱）" if via_graph else ""),
-                "action": "修正引用或降级主张",
-            })
-    return flags
+    return RL.anchor_existence_check(record, resolver=_graph_status)
 
 
 # -------------------------------------------------- 模型家族归一化（零依赖）
@@ -213,27 +142,8 @@ def judge_conflict(record):
 
 
 def endpoint_surrogate(record):
-    """RIA-J-ENDPOINT：以'胜过人类'为标题主张，但测量终点是替代终点（书面方案得分/
-    基准分）而非患者结局，且未声明终点类型 → 缺陷（标题降级）。一手锚点：MedGPT
-    '评估的是诊疗方案，而非患者结局'。"""
-    flags = []
-    for c in record.get("claims", []):
-        if not c.get("headline") or not c.get("superior_to_humans"):
-            continue
-        ep = c.get("endpoint") or {}
-        etype = ep.get("type")
-        if etype is None:
-            continue  # 终点类型未登记 → 不猜测，交 gap 流程（honest_boundary）
-        if etype == "surrogate" and not ep.get("surrogate_declared", False):
-            flags.append({
-                "judgment": "RIA-J-ENDPOINT",
-                "claim": c.get("text", "")[:80],
-                "detail": "标题主张'胜过人'，测量终点为替代终点（%s）而非患者结局，"
-                          "未声明终点类型" % (ep.get("measure") or "未注明"),
-                "action": "标题并列声明终点为方案得分（surrogate），勿读作临床获益；"
-                          "补前瞻/患者结局证据后升级",
-            })
-    return flags
+    """RIA-J-ENDPOINT：委托 ria-lint。"""
+    return RL.lint.endpoint_surrogate(record)
 
 
 def trust_chain(record):
@@ -258,87 +168,28 @@ def trust_chain(record):
 
 
 def counterfactual_control_disclosure(record):
-    """RIA-J-COUNTERFACTUAL：以数字孪生/合成对照充当或缩减对照臂者，必须并列声明对照设计
-    （保留随机对照 / 仅协变量校正 / 完全合成对照）与其可比性依据；主张'替代/减少对照臂'却未声明
-    方法学实为协变量校正（随机对照仍须保留）→ 缺陷（标题降级）。一手锚点：Unlearn.AI PROCOVA
-    —— EMA 2022 认可的是把神经网络预后分当 ANCOVA 协变量，随机对照仍须保留，省的是样本量不是对照。"""
-    flags = []
-    for c in record.get("claims", []):
-        if c.get("synthetic_or_twin_control") and not c.get("control_design_declared", False):
-            flags.append({
-                "judgment": "RIA-J-COUNTERFACTUAL",
-                "claim": c.get("text", "")[:80],
-                "detail": "主张以数字孪生/合成对照充当或缩减对照臂，但未声明是否保留随机对照/"
-                          "是否仅为协变量校正（反事实对照的可比性假设未披露）",
-                "action": "标题并列声明对照设计（保留随机对照 / 仅协变量校正 / 完全合成对照）"
-                          "与可比性依据；否则降级为 'counterfactual-control-undeclared'",
-            })
-    return flags
+    """RIA-J-COUNTERFACTUAL：委托 ria-lint。一手锚点见 PROCOVA (ANCHOR_PROCVA)。"""
+    return RL.lint.counterfactual_control_disclosure(record)
 
 
 def regulatory_status_precision(record):
-    """RIA-J-REGSTATUS：声称'监管已认可/对齐'者，必须区分 final / draft / 厂商自述'被现有指南
-    覆盖'；把草案或厂商口径写成'已认可'且未标注精确状态 → 缺陷。一手锚点：PROCOVA（EMA 认可的是
-    协变量校正法；FDA 未单独认可，仅厂商自述'被现有指南覆盖'；FDA 外部对照/AI 指南均为草案）。"""
-    reg = record.get("regulatory") or {}
-    if reg.get("claims_qualified") and not reg.get("status_declared", False):
-        return [{
-            "judgment": "RIA-J-REGSTATUS",
-            "claim": record.get("product", ""),
-            "detail": "宣称监管认可/对齐但未标注精确状态（实际：%s）"
-                      % (reg.get("actual_status") or "未注明：草案/厂商自述覆盖/仅方法学认可"),
-            "action": "区分 final / draft / self-reported-covered 并逐条标注；"
-                      "'认可方法类'≠'认可具体模型实现'",
-        }]
-    return []
+    """RIA-J-REGSTATUS：委托 ria-lint。一手锚点：PROCOVA。"""
+    return RL.lint.regulatory_status_precision(record)
 
 
 def model_transparency(record):
-    """RIA-J-MODELTRANSPARENCY：影响监管/有效性主张的专有模型，须提供可独立复算的规格或第三方核查
-    路径；仅给分数不给模型 → 缺陷（证据级不得升级为 machine_checked）。一手锚点：PROCOVA 预后分为
-    专有黑箱，EMA AI 生命周期反思文件要求影响监管决策的模型须完整可追溯文档。"""
-    mt = record.get("model_transparency") or {}
-    if mt.get("model_drives_claim") and not (mt.get("spec_reproducible") or mt.get("third_party_check")):
-        return [{
-            "judgment": "RIA-J-MODELTRANSPARENCY",
-            "claim": record.get("product", ""),
-            "detail": "专有模型驱动有效性/监管主张，但无可独立复算的规格、亦无第三方核查路径",
-            "action": "公开模型规格/权重或提供第三方重算；否则主张不得升级为 machine_checked",
-        }]
-    return []
+    """RIA-J-MODELTRANSPARENCY：委托 ria-lint。一手锚点：PROCOVA 预后分。"""
+    return RL.lint.model_transparency(record)
 
 
 def shadow_definition(record):
-    """RIA-J-SHADOWDEF：结论所依赖的对象/定义是替身（与声称的权威对象不同名/遮蔽之）且未声明
-    → 缺陷（结论只关于替身对象）。一手锚点：TOE-SYLVA 自定义 riemannZeta 遮蔽 Mathlib 权威定义；
-    LK-99 超导证据实为 Cu2S 杂质替身。"""
-    sd = record.get("shadow_definition") or {}
-    if sd.get("present") and not sd.get("declared", False):
-        return [{
-            "judgment": "RIA-J-SHADOWDEF",
-            "claim": record.get("product", ""),
-            "detail": "结论关于替身对象/定义（%s），与声称对象不同但未声明 → 结论只关于替身"
-                      % (sd.get("note") or "未注明"),
-            "action": "改用权威定义/对象，或在标题显式声明'关于替身对象'",
-        }]
-    return []
+    """RIA-J-SHADOWDEF：委托 ria-lint。一手锚点：TOE-SYLVA riemannZeta / LK-99 Cu2S。"""
+    return RL.lint.shadow_definition(record)
 
 
 def metric_flip(record):
-    """RIA-J-METRICFLIP：标称指标与实算指标不符且未声明 → 缺陷（榜单排序/结论只关于替身量）；
-    已披露但未重算历史 → 记 residual gap。一手锚点：Matbench v0.1 分类榜标称 ROC-AUC，实为
-    0.5 阈值平衡准确率（真实提交产物 alignn_v2.0 全 5 fold rocauc==balanced_accuracy，已披露→正控）。"""
-    mf = record.get("metric_flip") or {}
-    claimed, actual = mf.get("claimed_metric"), mf.get("actual_metric")
-    if claimed and actual and claimed != actual and not mf.get("declared", False):
-        return [{
-            "judgment": "RIA-J-METRICFLIP",
-            "claim": record.get("product", ""),
-            "detail": "标称指标 '%s' 实算为 '%s'（替身指标），未声明 → 排序/结论只关于替身量"
-                      % (claimed, actual),
-            "action": "改用真指标或显式声明口径；已披露但未重算历史 → 记 residual gap",
-        }]
-    return []
+    """RIA-J-METRICFLIP：委托 ria-lint。一手锚点：Matbench ROC-AUC=BA。"""
+    return RL.lint.metric_flip(record)
 
 
 JUDGMENTS = (benchmark_leakage_check, headline_decomposition,
