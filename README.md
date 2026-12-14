@@ -1,143 +1,288 @@
 # evidence-schema
 
+
+
+
+> [!NOTE]
+> **📌 仓库状态** · 🟢 活跃 · `Python` · 最近推送 2026-12-13 · 199 次提交 · **门户与治理**
+> 🏠 [账户主页](https://github.com/yimeng2026) ｜ 🗂 [全目录 garden-index](https://github.com/yimeng2026/garden-index) ｜ 📜 [运营登记 garden-registry](https://github.com/yimeng2026/garden-registry)
+
 **yimeng2026 生态 7 个业务仓证据格式的单一映射源。** 只放规范与校验器，不放业务代码。
+
+
 
 本仓库把散落在 `garden-ecosystem`、`frontier-breakthrough`、`observer-method-gardener`、`garden-widgets`、`PFE`、`bloombloomgarden`、`TOE-SYLVA` 七个仓库里的证据格式，收敛成一套可机器校验的规范：五级科学证据量表、SHA-256 证据快照、上游登记模板、八要素策略块、六维分评，以及七套现有格式的逐字段映射表。映射覆盖 7/7 业务仓，但保真度不同：前 5 套为高／中高保真；`bloombloomgarden` 与 `TOE-SYLVA` 为**低保真**，带显式的「不可自动升级」硬边界（见 [`docs/08-coverage-matrix.md`](docs/08-coverage-matrix.md)）。映射覆盖不等于被采用：截至 2026-11-27，7 个业务仓都还没有按本规范出具回执。
 
+
+
 ## 为什么需要它
+
+
 
 生态里的每个仓库都在用自己的语言说「这条结论有多少证据」：
 
+
+
 - `garden-ecosystem` 有五级量表，但只写在 README 里；
+
 - `frontier-breakthrough` 的 `evidenceTier` 是来源层级，常被误读成证据等级；
+
 - `observer-method-gardener` 有六维分评，但没有数值锚点；
+
 - `garden-widgets` 有 SHA-256 快照，但没声明规范化算法；
+
 - `PFE` 有八要素策略块，但置信度混用 1–10 与 0–1；
+
 - `bloombloomgarden` 的 law package 有 `status` 与 24 条 validations，但 `validations[].level` 用了 23 个自造名称；
+
 - `TOE-SYLVA` 有四级人工标签与公理登记表，但全仓 0 条 `claim_id` 实例。
+
+
 
 结果：跨仓库引用时无法判断一条记录到底能声称什么。本仓库用 JSON Schema + 零依赖 CLI 把这些边界写成**可执行约束**。
 
+
+
 ## 交付物
 
+
+
 | # | 交付物 | 文件 |
+
 |---|---|---|
+
 | ① | 五级科学证据量表 JSON Schema | [`schemas/evidence-level.schema.json`](schemas/evidence-level.schema.json) · 实例 [`mappings/levels.json`](mappings/levels.json) · 说明 [`docs/01-evidence-levels.md`](docs/01-evidence-levels.md) |
+
 | ② | SHA-256 证据快照格式 | [`schemas/evidence-snapshot.schema.json`](schemas/evidence-snapshot.schema.json) · 说明 [`docs/02-snapshot-format.md`](docs/02-snapshot-format.md) |
+
 | ③ | UPSTREAM.md 登记模板 | [`templates/UPSTREAM.template.md`](templates/UPSTREAM.template.md) · Schema [`schemas/upstream-registry.schema.json`](schemas/upstream-registry.schema.json) · 说明 [`docs/03-upstream-registry.md`](docs/03-upstream-registry.md) |
+
 | ④ | 八要素策略块注释规范 | [`schemas/policy-block.schema.json`](schemas/policy-block.schema.json) · 说明 [`docs/04-policy-block.md`](docs/04-policy-block.md) |
+
 | ⑤ | 六维分评标准 | [`schemas/six-dimension-review.schema.json`](schemas/six-dimension-review.schema.json) · 说明 [`docs/05-six-dimension-review.md`](docs/05-six-dimension-review.md) |
+
 | ⑥ | 七套现有格式的映射表（7/7 业务仓） | [`mappings/formats.json`](mappings/formats.json) · 说明 [`docs/06-format-mapping.md`](docs/06-format-mapping.md) · 覆盖矩阵 [`docs/08-coverage-matrix.md`](docs/08-coverage-matrix.md) |
+
 | ⑦ | 零第三方依赖校验 CLI | [`tools/evidence_check.py`](tools/evidence_check.py) · 说明 [`docs/07-validator.md`](docs/07-validator.md) |
+
 | ⑧ | 合成不完备学说 (SID) 判定/证书规范 | [`schemas/synthesis-incompleteness.schema.json`](schemas/synthesis-incompleteness.schema.json) · 说明 [`docs/09-synthesis-incompleteness.md`](docs/09-synthesis-incompleteness.md) · 门禁 [`tools/synthesis_check.py`](tools/synthesis_check.py) |
+
+
 
 示例证据文件：[`examples/`](examples/)（2 份 `*.evidence.json`，均为 `synthetic: true` 的格式夹具；另有 1 份快照示例）。
 
+
+
 ## 五级量表
 
+
+
 | 级别 | 含义 | 不应推断为 |
+
 |---|---|---|
+
 | `generated` | 产生候选 | 已验证 |
+
 | `executed` | 工具真实运行 | 结果正确 |
+
 | `machine_checked` | Lean、测试或确定性校验接受 | 物理真实、自然语言命题完全等价 |
+
 | `numerically_reproduced` | 固定版本与输入下数值复现 | 全域普遍成立 |
+
 | `externally_validated` | 有明确独立实验或评审来源 | 永久不可推翻 |
+
+
 
 完整门槛、降级触发与不变量见 [`docs/01-evidence-levels.md`](docs/01-evidence-levels.md)。
 
+
+
 ## 快速开始
 
+
+
 ```bash
+
 # 无需安装任何依赖
+
 python3 tools/evidence_check.py --version
 
+
+
 # 校验示例
+
 python3 tools/evidence_check.py check examples/*.evidence.json
 
+
+
 # 扫描任意仓库
+
 python3 tools/evidence_check.py check-repo /path/to/repo
 
+
+
 # 校验快照
+
 python3 tools/evidence_check.py snapshot snapshots/foo.json
 
+
+
 # 校验 UPSTREAM.md
+
 python3 tools/evidence_check.py upstream UPSTREAM.md
 
+
+
 # 校验策略块
+
 python3 tools/evidence_check.py policy-block src/Example.lean
 
+
+
 # 查看量表与映射
+
 python3 tools/evidence_check.py levels
+
 python3 tools/evidence_check.py map garden-ecosystem
 
+
+
 # 内置一致性测试
+
 python3 tools/evidence_check.py selftest
+
 ```
+
+
 
 `selftest` 当前结果：**10/10 通过**（7 个 schema 解析与 `$ref`、五级量表实例、2 份示例、五级正/负门槛、快照哈希与篡改检测、UPSTREAM 表、策略块、六维分评、七套格式映射含 6 个「不可升级」负例）。
 
+
+
 ## 仓库结构
 
+
+
 ```text
+
 evidence-schema/
+
 ├── README.md
+
 ├── LICENSE                 MIT
+
 ├── NOTICE.md               上游格式归属与边界
+
 ├── CHANGELOG.md
+
 ├── UPSTREAM.md             本仓库的上游登记
+
 ├── schemas/                8 个 JSON Schema
+
 │   ├── evidence-level.schema.json
+
 │   ├── evidence-record.schema.json
+
 │   ├── evidence-snapshot.schema.json
+
 │   ├── upstream-registry.schema.json
+
 │   ├── policy-block.schema.json
+
 │   ├── six-dimension-review.schema.json
+
 │   ├── format-mapping.schema.json
+
 │   └── synthesis-incompleteness.schema.json
+
 ├── mappings/
+
 │   ├── levels.json         五级量表唯一权威实例
+
 │   └── formats.json        七套格式逐字段映射（含硬边界）
+
 ├── templates/
+
 │   ├── UPSTREAM.template.md
+
 │   ├── evidence-record.template.json
+
 │   └── policy-block.template.json
+
 ├── examples/               2 份示例证据 + 1 份示例快照
+
 ├── docs/                   10 篇规范说明
+
 ├── tools/
+
 │   └── evidence_check.py   零依赖 CLI
+
 └── tests/
+
     └── test_evidence_check.py
+
 ```
+
+
 
 ## 与七套现有格式的关系
 
+
+
 | 来源 | 采用了什么 | 没有采用什么 |
+
 |---|---|---|
+
 | `garden-ecosystem` | 五级枚举、顺序、「不得推断为」语义 | 代码实现、mock 回执作为真实证据 |
+
 | `frontier-breakthrough` | `evidenceTier` / `evidenceClass` 术语 | 项目数据、研究报告、`verified` 的越级解读 |
+
 | `observer-method-gardener` | 六维名称与「可肯定／主要缺口」结构 | 审计结论、把定性描述当分数 |
+
 | `garden-widgets` | `payloadSha256` / `records[].sha256` 快照字段 | 快照数据、未声明规范化算法的旧哈希 |
+
 | `PFE` | 八要素字段名与注释块语法 | Lean 证明、策略文本、置信度数值 |
+
 | `bloombloomgarden` | `status` / `validations[].status` 的粗粒度等级对齐；`sourceType` / `kind` / `verification` 记为 `unmapped` | 把 `DOMAIN_VALIDATED` 当外部验证；把 23 个自造 `level` 强行归一 |
+
 | `TOE-SYLVA` | 四级人工标签与五类证据的粗粒度对齐；公理定位进 `sources[].locator` | 把 `THEOREM` 标签当机器检查；把 `health: clean` 当编译通过；把批量模块的「定理」计入 |
+
+
 
 逐字段映射与保真度见 [`docs/06-format-mapping.md`](docs/06-format-mapping.md)；哪个仓能声称什么、不能声称什么，见 [`docs/08-coverage-matrix.md`](docs/08-coverage-matrix.md)。
 
+
+
 ## 边界
 
+
+
 - 本仓库**不认证科学结论**。`externally_validated` 仍受范围约束，且可被新证据推翻。
+
 - **映射覆盖不等于采用。** 7/7 业务仓有条目，不代表任何业务仓已按本规范出具回执；`bloombloomgarden` 与 `TOE-SYLVA` 的条目是低保真对齐，`hardBoundaries` 里列出的升级一律不允许。
+
 - 本仓库**不替代同行评议**。它只保证记录结构与证据边界一致。
+
 - 示例文件均为 `synthetic: true`，其哈希只证明夹具内部一致，不证明示例中的验证真实发生过。
+
 - 校验器是 draft 2020-12 的实用子集，不是完整实现；限制见 [`docs/07-validator.md`](docs/07-validator.md)。
+
+
 
 ## CI 与贡献约定
 
+
+
 改 workflow / 新增 schema 前请读 [`docs/10-ci-and-yaml-gotchas.md`](docs/10-ci-and-yaml-gotchas.md)：含「step `name:` 裸冒号会让整个 Actions workflow 解析失败、表现为 0‑jobs 秒失败」等已踩坑，以及"门禁脚本单一事实源""计数断言同步""draft 2020-12""Windows CRLF 假阳性"约定。
+
+
 
 ## 许可证
 
+
+
 [MIT](LICENSE)。上游格式的版权归其各自作者所有；本仓库只采用格式定义与字段语义，不复制实现。详见 [NOTICE.md](NOTICE.md)。
+
 
 ## 🔗 关联项目
 
