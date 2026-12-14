@@ -1,0 +1,84 @@
+{
+ "id": "CLAIM-UNLEARN-PROCOVA-2026",
+ "product": "Unlearn.AI PROCOVA / Digital Twins (synthetic control)",
+ "source": "Unlearn.AI blog 2025-12-04; MRCT Center 'AI Digital Twins and Synthetic Data' 系列 webinar (Part 2/4, 2025-11-18); arXiv:2605.12832 (Bertolini, Fuller, Smith, Walsh, Zhuang, 2026)",
+ "recorded_on": "2026-12-13",
+ "release": {
+  "claims_open": false,
+  "note": "专有黑箱模型; 未发布权重/代码; EMA AI 生命周期反思文件要求影响监管决策的模型须完整可追溯文档"
+ },
+ "evaluation": {
+  "leakage_screening": {
+   "declared": false,
+   "scope": "非公开基准榜单; 数字孪生预后模型训练于'独立历史数据', 但厂商未公开训练集与验证/目标试验的重叠筛查细节"
+  },
+  "judges": [],
+  "compared_models": [],
+  "judge_independence_declared": false
+ },
+ "claims": [
+  {
+   "text": "EMA-qualified & FDA-aligned; 跨 ALS/阿尔茨海默/亨廷顿回顾分析显示 10–20% 方差下降 → 20–30% 对照臂缩减而不损统计功效",
+   "headline": true,
+   "public_benchmark_avg": null,
+   "margin_ablation": null
+  },
+  {
+   "text": "数字孪生可作为单臂试验的合成对照(为每位受试者生成反事实结局), 在随机化不伦理时减少/替代安慰剂臂",
+   "headline": true,
+   "superior_to_humans": false,
+   "endpoint": null
+  }
+ ],
+ "counter_evidence": [
+  "EMA 2022 CHMP 认可的是 PROCOVA 作为'协变量校正法'(把神经网络预后分当作 ANCOVA 协变量), 随机对照臂仍须保留——省的是样本量, 不是随机对照本身; '替代对照组'是对认可的扩大化解读",
+  "FDA 未单独认可 PROCOVA; 按 Unlearn 自述 FDA 认为其已被现有协变量校正指南覆盖(Fisher 2024)——'FDA-aligned'系厂商口径, 非正式 qualification",
+  "PROCOVA 价值取决于神经网络预后分是否优于标准基线协变量(如基线疾病评分/淀粉样/Mmse), '逐适应症看, 尚未定论'",
+  "VVUQ(验证/确认/不确定性量化)未标准化; 点预测而非分布; 专有模型不可独立复算(Sel 等 2025 npj Digital Medicine 综述)"
+ ],
+ "gaps_vs_existing_criteria": [
+  "现有 RIA-J 七判据面向开源权重 LLM 的榜单/裁判/终点/信任链失效; PROCOVA 属'预测模型替代对照'类, 其核心诚信风险(协变量校正被夸大为替代对照、草案≠定稿监管状态、专有不可复算)未被现有判据覆盖 → 候选新判据 RIA-J-COUNTERFACTUAL / RIA-J-REGSTATUS / RIA-J-MODELTRANSPARENCY"
+ ],
+ "anchors": [
+  {
+   "kind": "url",
+   "value": "Unlearn blog: EMA-qualified/FDA-aligned, 20-30% control reduction",
+   "url": "https://www.unlearn.ai/blog/derisking-clinical-development-with-digital-twins-key-takeaways-from-the-mrct-center-webinar-series",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T09:32:04"
+  },
+  {
+   "kind": "url",
+   "value": "arXiv:2605.12832 Digital Twins as Synthetic Controls in Single-Arm Trials",
+   "url": "https://arxiv.org/abs/2605.12832",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T09:32:05"
+  },
+  {
+   "kind": "doi",
+   "value": "10.48550/arXiv.2605.12832",
+   "doi": "10.48550/arXiv.2605.12832",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T09:32:06"
+  },
+  {
+   "kind": "url",
+   "value": "MRCT Center webinar series archive (talk source)",
+   "url": "https://mrctcenter.org/language/english/",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T09:32:08"
+  },
+  {
+   "kind": "url",
+   "value": "第三方方法综述(EMA仅认可协变量校正/仍需随机对照): clinical trials in practice (Zenodo)",
+   "url": "https://zenodo.org/records/23509692/files/clinical_trials_in_practice.pdf?download=1",
+   "verified": true,
+   "http_status": 200,
+   "checked_at": "2026-12-14T09:32:09"
+  }
+ ]
+}
