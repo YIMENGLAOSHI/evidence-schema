@@ -196,7 +196,8 @@ JUDGMENTS = (benchmark_leakage_check, headline_decomposition,
              license_completeness, anchor_existence_check,
              judge_conflict, endpoint_surrogate, trust_chain,
              counterfactual_control_disclosure, regulatory_status_precision,
-             model_transparency, shadow_definition, metric_flip)
+             model_transparency, shadow_definition, metric_flip,
+             RL.lint.withdrawal)
 
 
 def audit(record):
