@@ -171,6 +171,40 @@
         "facts": "spec_reproducible=true（公开可重编规格或权重）",
         "expected": "PASSES"
       }
+    },
+    {
+      "id": "RIA-J-SHADOWDEF",
+      "name": "shadow_definition",
+      "statement": "结论所依赖的对象/定义是替身（与声称的权威对象不同名或遮蔽之），且未声明 ⇒ 缺陷（结论只关于替身对象）。跨域：既审 Lean 形式化，也审材料/物理样品主张。",
+      "formal": "shadow_definition.present ∧ ¬declared ⇒ DEFECT",
+      "severity": "claim-downgrade: 标注 'conclusion-about-substitute-object'",
+      "anchor_case": {
+        "product": "TOE-SYLVA riemannZeta / LK-99 Cu2S 杂质",
+        "facts": "TOE-SYLVA 另立同名 riemannZeta 定义（Mathlib 已有权威定义），RH 相关结论只关于替身对象；LK-99 超导证据经复现归因于 Cu2S 杂质相变，结论只关于杂质替身而非声称主相",
+        "expected": "FIRES"
+      },
+      "positive_control": {
+        "product": "复用 Mathlib 权威定义 / 已声明替身",
+        "facts": "shadow_definition.declared=true 或改用权威对象",
+        "expected": "PASSES"
+      }
+    },
+    {
+      "id": "RIA-J-METRICFLIP",
+      "name": "metric_flip",
+      "statement": "标称指标与实算指标不符且未声明 ⇒ 缺陷（榜单排序/结论只关于替身量）；已披露但未重算历史 ⇒ 记 residual gap。",
+      "formal": "claimed_metric ≠ actual_metric ∧ ¬declared ⇒ DEFECT",
+      "severity": "headline-metric-mismatch",
+      "anchor_case": {
+        "product": "Matbench v0.1 分类榜 ROC-AUC",
+        "facts": "标称 ROC-AUC 实为 0.5 阈值平衡准确率；真实提交产物 alignn_v2.0 全 5 fold rocauc==balanced_accuracy(Δ≤1e-16, SHA256 校验)。维护者已披露并修复未来计分、历史未重算 → declared=true 作正控",
+        "expected": "PASSES (disclosed); 未披露变体 FIRES"
+      },
+      "positive_control": {
+        "product": "hypothetical-leaderboard 未披露 ROC-AUC=BA",
+        "facts": "metric_flip.declared=false",
+        "expected": "FIRES"
+      }
     }
   ],
   "honest_boundaries": [

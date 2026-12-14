@@ -165,6 +165,23 @@ class AnchorRegression(unittest.TestCase):
         self.assertNotIn("RIA-J-MODELTRANSPARENCY",
                          [f["judgment"] for f in M.audit(rec)])
 
+    # ---------------- RIA-J-SHADOWDEF / RIA-J-METRICFLIP ----------------
+    def test_shadowdef_fires(self):
+        got = [f["judgment"] for f in M.audit(M.ANCHOR_SHADOW)]
+        self.assertEqual(got, ["RIA-J-SHADOWDEF"])
+
+    def test_shadowdef_declared_suppresses(self):
+        rec = {"id": "x", "product": "p", "release": {"claims_open": False}, "claims": [],
+               "shadow_definition": {"present": True, "declared": True}}
+        self.assertNotIn("RIA-J-SHADOWDEF", [f["judgment"] for f in M.audit(rec)])
+
+    def test_metricflip_undeclared_fires(self):
+        got = [f["judgment"] for f in M.audit(M.ANCHOR_METRICFLIP)]
+        self.assertEqual(got, ["RIA-J-METRICFLIP"])
+
+    def test_metricflip_disclosed_passes(self):
+        self.assertEqual(M.audit(M.ANCHOR_METRICFLIP_DISCLOSED), [])
+
 
 if __name__ == "__main__":
     unittest.main()

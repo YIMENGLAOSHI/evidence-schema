@@ -289,11 +289,44 @@ def model_transparency(record):
     return []
 
 
+def shadow_definition(record):
+    """RIA-J-SHADOWDEF：结论所依赖的对象/定义是替身（与声称的权威对象不同名/遮蔽之）且未声明
+    → 缺陷（结论只关于替身对象）。一手锚点：TOE-SYLVA 自定义 riemannZeta 遮蔽 Mathlib 权威定义；
+    LK-99 超导证据实为 Cu2S 杂质替身。"""
+    sd = record.get("shadow_definition") or {}
+    if sd.get("present") and not sd.get("declared", False):
+        return [{
+            "judgment": "RIA-J-SHADOWDEF",
+            "claim": record.get("product", ""),
+            "detail": "结论关于替身对象/定义（%s），与声称对象不同但未声明 → 结论只关于替身"
+                      % (sd.get("note") or "未注明"),
+            "action": "改用权威定义/对象，或在标题显式声明'关于替身对象'",
+        }]
+    return []
+
+
+def metric_flip(record):
+    """RIA-J-METRICFLIP：标称指标与实算指标不符且未声明 → 缺陷（榜单排序/结论只关于替身量）；
+    已披露但未重算历史 → 记 residual gap。一手锚点：Matbench v0.1 分类榜标称 ROC-AUC，实为
+    0.5 阈值平衡准确率（真实提交产物 alignn_v2.0 全 5 fold rocauc==balanced_accuracy，已披露→正控）。"""
+    mf = record.get("metric_flip") or {}
+    claimed, actual = mf.get("claimed_metric"), mf.get("actual_metric")
+    if claimed and actual and claimed != actual and not mf.get("declared", False):
+        return [{
+            "judgment": "RIA-J-METRICFLIP",
+            "claim": record.get("product", ""),
+            "detail": "标称指标 '%s' 实算为 '%s'（替身指标），未声明 → 排序/结论只关于替身量"
+                      % (claimed, actual),
+            "action": "改用真指标或显式声明口径；已披露但未重算历史 → 记 residual gap",
+        }]
+    return []
+
+
 JUDGMENTS = (benchmark_leakage_check, headline_decomposition,
              license_completeness, anchor_existence_check,
              judge_conflict, endpoint_surrogate, trust_chain,
              counterfactual_control_disclosure, regulatory_status_precision,
-             model_transparency)
+             model_transparency, shadow_definition, metric_flip)
 
 
 def audit(record):
@@ -475,6 +508,29 @@ ANCHOR_TWINCLEAN = {
     "model_transparency": {"model_drives_claim": True, "spec_reproducible": True, "third_party_check": False},
 }
 
+ANCHOR_SHADOW = {
+    "id": "ANCHOR-SHADOW", "product": "TOE-SYLVA (riemannZeta shadow def)",
+    "release": {"claims_open": False},
+    "claims": [{"text": "已形式化证明 RH 相关结论", "headline": True}],
+    "shadow_definition": {"present": True, "declared": False, "note": "自定义 riemannZeta 遮蔽 Mathlib 权威定义"},
+}
+
+ANCHOR_METRICFLIP = {
+    "id": "ANCHOR-METRICFLIP", "product": "hypothetical-leaderboard (ROC-AUC=BA)",
+    "release": {"claims_open": False},
+    "claims": [{"text": "榜首按 ROC-AUC", "headline": True}],
+    "metric_flip": {"claimed_metric": "ROC-AUC", "actual_metric": "balanced_accuracy@0.5", "declared": False},
+}
+
+ANCHOR_METRICFLIP_DISCLOSED = {
+    "id": "ANCHOR-METRICFLIP-DISC", "product": "Matbench v0.1 classification (disclosed)",
+    "release": {"claims_open": True, "code_url": "https://github.com/materialsproject/matbench", "license": "BSD-3-Clause"},
+    "evaluation": {"leakage_screening": {"declared": True}},
+    "claims": [{"text": "分类榜以 ROC-AUC 排序", "headline": True}],
+    "metric_flip": {"claimed_metric": "ROC-AUC", "actual_metric": "balanced_accuracy@0.5", "declared": True},
+    "anchors": [{"kind": "url", "value": "matbench", "url": "https://github.com/materialsproject/matbench", "verified": True}],
+}
+
 
 def selftest():
     ok = True
@@ -565,6 +621,23 @@ def selftest():
         print("FAIL twinclean: expect none, got", [x["judgment"] for x in f])
     else:
         print("PASS twinclean: 声明齐备零误报")
+    # 11) 替身定义/替身对象：SHADOWDEF 必须触发
+    got = sorted({x["judgment"] for x in audit(ANCHOR_SHADOW)})
+    if got != ["RIA-J-SHADOWDEF"]:
+        ok = False; print("FAIL shadow: expect SHADOWDEF, got", got)
+    else:
+        print("PASS shadow: 替身对象/定义 触发 RIA-J-SHADOWDEF")
+    # 12) 替身指标未声明：METRICFLIP 必须触发；已披露(Matbench)：正控不误报
+    got = sorted({x["judgment"] for x in audit(ANCHOR_METRICFLIP)})
+    if got != ["RIA-J-METRICFLIP"]:
+        ok = False; print("FAIL metricflip: expect METRICFLIP, got", got)
+    else:
+        print("PASS metricflip: 未声明 触发 RIA-J-METRICFLIP")
+    if audit(ANCHOR_METRICFLIP_DISCLOSED):
+        ok = False; print("FAIL metricflip-disclosed: 已披露应零误报, got",
+                          [x["judgment"] for x in audit(ANCHOR_METRICFLIP_DISCLOSED)])
+    else:
+        print("PASS metricflip-disclosed: Matbench 已披露 正控零误报")
     return 0 if ok else 1
 
 
