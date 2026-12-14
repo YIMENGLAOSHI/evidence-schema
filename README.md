@@ -177,7 +177,7 @@ evidence-schema/
 
 ├── UPSTREAM.md             本仓库的上游登记
 
-├── schemas/                8 个 JSON Schema
+├── schemas/                10 个 JSON Schema
 
 │   ├── evidence-level.schema.json
 
@@ -193,7 +193,11 @@ evidence-schema/
 
 │   ├── format-mapping.schema.json
 
-│   └── synthesis-incompleteness.schema.json
+│   ├── synthesis-incompleteness.schema.json
+
+│   ├── model-claim.schema.json
+
+│   └── reference-positive.schema.json
 
 ├── mappings/
 
@@ -211,7 +215,7 @@ evidence-schema/
 
 ├── examples/               2 份示例证据 + 1 份示例快照
 
-├── docs/                   10 篇规范说明
+├── docs/                   43 篇规范说明
 
 ├── tools/
 
