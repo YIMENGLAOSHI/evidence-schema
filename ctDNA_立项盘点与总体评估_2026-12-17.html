@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ctDNA 癌症建模｜立项盘点与总体评估（2026-12-17）</title>
+<style>
+  :root{--fg:#1a1f24;--muted:#5b6570;--line:#dfe4ea;--bg:#fff;--accent:#0b6b5b;--warn:#a33;--chip:#eef4f2;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f6f7f8;color:var(--fg);font:15px/1.65 -apple-system,"Segoe UI","Noto Sans SC","PingFang SC",sans-serif}
+  main{max-width:1080px;margin:0 auto;padding:40px 28px 80px;background:var(--bg)}
+  h1{font-size:26px;line-height:1.35;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:26px}
+  h2{font-size:19px;margin:38px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line);color:var(--accent)}
+  h3{font-size:16px;margin:22px 0 8px}
+  p{margin:8px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.5px;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f3f5f7;font-weight:600;white-space:nowrap}
+  code{background:#f1f3f5;padding:1px 5px;border-radius:3px;font-size:12.5px}
+  pre{background:#0f1720;color:#e6edf3;padding:14px 16px;border-radius:6px;overflow-x:auto;font-size:12.5px;line-height:1.55}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}
+  .card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fbfcfd}
+  .card b{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .card span{font-size:15px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;background:var(--chip);color:var(--accent);border:1px solid #cfe3dd;white-space:nowrap}
+  .tag.red{background:#fdf0f0;color:var(--warn);border-color:#f0cfcf}
+  .tag.gray{background:#f2f3f5;color:var(--muted);border-color:#e2e5e9}
+  .note{border-left:3px solid var(--accent);background:#f4faf8;padding:10px 14px;margin:14px 0;font-size:13.5px}
+  .warn{border-left:3px solid var(--warn);background:#fdf5f5;padding:10px 14px;margin:14px 0;font-size:13.5px}
+  ul,ol{margin:8px 0 8px 22px;padding:0}
+  li{margin:4px 0}
+  .muted{color:var(--muted)}
+  footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>ctDNA 癌症建模：立项盘点与总体评估</h1>
+<div class="sub">日期 2026-12-17 ｜ 证据口径 yimeng2026/evidence-schema 五级量表 ｜ 本报告只声称到 <code>executed</code> 级</div>
+
+<div class="kv">
+  <div class="card"><b>材料</b><span>3 份（2 zip + 1 docx），哈希已固定</span></div>
+  <div class="card"><b>GitHub 仓库克隆</b><span>18/18 成功，约 1.3&nbsp;GB</span></div>
+  <div class="card"><b>链接核查</b><span>43 个落地页：41×200、2×203</span></div>
+  <div class="card"><b>测试复算</b><span>5/6、10/10、16/16</span></div>
+  <div class="card"><b>建仓</b><span class="tag red">被拒（无凭据）</span></div>
+  <div class="card"><b>模型性能主张</b><span class="tag red">NOT_VERIFIED</span></div>
+</div>
+
+<div class="warn">
+<b>先看阻塞项。</b>环境没有 GitHub 凭据（<code>gh auth status</code> 未登录；<code>gh repo create</code> 提示需 <code>GH_TOKEN</code>），
+因此 <code>yimeng2026/ctdna-modeling</code> <b>未能创建</b>，远端提交也不存在。已按要求不占用任何其他仓库。
+本地仓已初始化并提交（HEAD <code>23893e7</code>；首个骨架提交 <code>f18fc28</code>），建仓命令与建议仓名见 §5。
+</div>
+
+<h2>1. 材料清单</h2>
+<table>
+<thead><tr><th>ID</th><th>文件</th><th>字节</th><th>SHA-256（前 16）</th><th>结构</th></tr></thead>
+<tbody>
+<tr><td>M1</td><td>ctDNA癌症建模项目包.zip</td><td>52,810</td><td><code>01b2c45874571fcb</code></td><td>42 条目：4 篇 docs + 8 步流水线 + 两克隆 Stan + 4 张 CSV + demo 输出</td></tr>
+<tr><td>M2</td><td>新建 DOCX 文档.docx</td><td>117,789</td><td><code>93124fa42e1fcb30</code></td><td>90 页讨论原件：2,629 段、正文 160,909 字符、<b>0 个 URL</b></td></tr>
+<tr><td>M3</td><td>ctDNA_全面推进_可复现研究全量交付包_2026-12-17.zip</td><td>2,910,109</td><td><code>fb050306dac59569</code></td><td>145 条目：审计 + 修复副本 + 工作台 + 数据/GitHub 目录 + 2 份报告</td></tr>
+</tbody></table>
+
+<p>M3 的 <code>original_uploads/</code> 内嵌 M1 与 M2，哈希与上传件完全一致，因此材料实际是两级结构（原始 M1/M2 + 汇总层 M3），
+不是三个独立证据源。两个 zip 的文件名以 UTF-8 字节存储但未置 UTF-8 标志，直接 <code>unzip</code> 会得到乱码目录名，本报告按 UTF-8 重新解码后读取。</p>
+
+<h2>2. 材料内容盘点</h2>
+
+<h3>2.1 项目主张（原文）</h3>
+<table>
+<thead><tr><th>#</th><th>主张</th><th>出处</th><th>性质</th></tr></thead>
+<tbody>
+<tr><td>C1</td><td>癌症是多细胞合作约束系统在多层级上失效；演化框架“必要不充分”</td><td>M1 docs/01 §一、§八；M1 docs/00 第 12 轮</td><td>概念命题，不可直接检验</td></tr>
+<tr><td>C2</td><td>ctDNA VAF 应按<b>死亡率加权</b>，β=δ<sub>R</sub>/δ<sub>S</sub>；治疗有效时 VAF 低估真实丰度</td><td>M1 docs/03 §一–§二</td><td>机制假设，无实测 β</td></tr>
+<tr><td>C3</td><td>恒定给药时 r<sub>R</sub> 与 d<sub>R</sub> 不可分离；TF 与 f<sub>R</sub>(0) 尺度混淆；δ<sub>base</sub> 与 β 只可估比值</td><td>M1 docs/03 §三</td><td>结构性论断，未做 profile likelihood</td></tr>
+<tr><td>C4</td><td>CHIP 必须配对 WBC 才可排除，规则过滤不够</td><td>M1 docs/02 §四；M3 docs/01 P0-D</td><td>合理，但实现仍是规则</td></tr>
+<tr><td>C5</td><td>估计目标应从“分子比例 TF”改为“来源释放率 r<sub>s</sub> + 清除率 k”</td><td>M2 p1382–p1408；M3 docs/08</td><td>范式主张，依赖小时级采样</td></tr>
+<tr><td>C6</td><td>公开数据只够先验/锚点，主估计须自建 30–50 例（约 380 万）</td><td>M1 docs/02 §一；docs/03 §八</td><td>资源估算，无报价依据</td></tr>
+<tr><td>C7</td><td>内标同管建库可把 err 从全局常数变成样本内观测</td><td>M2 p1417–p1422、p1579–p1712</td><td>方法成立，无实验数据</td></tr>
+<tr><td>C8</td><td>术后 0/2/4/8h 是辨识 k 的黄金窗口；两端设计方差最小</td><td>M2 p1511–p1526、p1714–p1738</td><td>线性化 Fisher 信息可复核；2h 半衰期是文献假设</td></tr>
+<tr><td>C9</td><td>GIAB HG008-T 30× 不足以检测克隆漂移，需 ≥200×</td><td>M2 p1239–p1244</td><td>二项功效，未含过离散</td></tr>
+<tr><td>C10</td><td>TRACERx 大概率无法辨识 k，只能辨识 Δr<sub>s</sub></td><td>M2 p1915–p1923</td><td>作者标“预判，待验证”</td></tr>
+<tr><td>C11</td><td>OncoTraj v1 单时点 snapshot 未超过 chance</td><td>M3 docs/10；克隆后 oncotraj/README.md:12–19</td><td>仓库自述，已本地核实文字</td></tr>
+</tbody></table>
+
+<h3>2.2 数据类型与来源</h3>
+<table>
+<thead><tr><th>数据层</th><th>材料里实际有什么</th><th>可用性</th></tr></thead>
+<tbody>
+<tr><td>患者分子层</td><td>1 例患者、4 条变异（L858R / C797S×2 / TP53 R175H）、2 个日期、3 种平台</td><td>格式样例</td></tr>
+<tr><td>暴露层</td><td>2 条事件：80&nbsp;mg 连续 + 7 天药物假期</td><td>样例</td></tr>
+<tr><td>影像/结局层</td><td>1 条 SD、SLD=32&nbsp;mm</td><td>样例</td></tr>
+<tr><td>配对背景</td><td><code>wbc_paired=False</code>、<code>wbc_vaf</code> 空</td><td>缺失</td></tr>
+<tr><td>分析性能层（GIAB/SEQC2/PON）</td><td>只有目录条目</td><td>未下载</td></tr>
+<tr><td>受控队列</td><td>只有 accession</td><td>需 DAC/DbGaP</td></tr>
+</tbody></table>
+
+<h3>2.3 方法</h3>
+<p>M1 的八步流水线：HGVS 归一 → 平台分流 → CHIP 过滤 → TF 三法交叉 → 暴露逐日网格 → 左删失标记 → 时间对齐 → 缺失机制。
+层 1–3 观测方程为细胞动力学 + cfDNA 释放 + 死亡率加权血浆 VAF；估参为 Step0–6（预处理 / 层次先验 / 结构选择 M0–M5 / MCMC+SBI / PPC / 前馈验证 / 四项敏感性）。
+M2 追加：n_clone 泛化、7 个发射模型、CHIP 先验分层、S1 标定与 HG008-T 漂移实验、释放—清除范式与采样最优化、可辨识性 gate 与双范式路由。</p>
+
+<h3>2.4 已有结果（我复算的）</h3>
+<table>
+<thead><tr><th>材料声明</th><th>我的复算</th><th>等级</th></tr></thead>
+<tbody>
+<tr><td>原型“6/6 测试通过”</td><td><b>5 passed / 1 failed</b>：<code>pipeline.py:81</code> 的 <code>np.issubdtype(StringDtype, np.datetime64)</code> 在 pandas 3.0.5 抛 TypeError</td><td><span class="tag">executed</span> 负结果</td></tr>
+<tr><td>修复副本 10/10</td><td>10 passed</td><td><span class="tag">executed</span></td></tr>
+<tr><td>研究工作台 16/16</td><td>16 passed（合成数据）</td><td><span class="tag">executed</span></td></tr>
+<tr><td>端到端 6 类输出、<code>fit_eligible=false</code></td><td>未单独重跑（依赖 Parquet 引擎与版本）</td><td><span class="tag gray">NOT_VERIFIED</span></td></tr>
+<tr><td>Stan 编译/采样</td><td>未完成：CmdStan 源码可下载，但本机无 make/g++，apt 镜像不可达</td><td><span class="tag gray">NOT_VERIFIED</span></td></tr>
+</tbody></table>
+<p class="muted">注意：同一条 pytest 命令在“缺 pyarrow”和“pandas 3”两种环境下都是 5/6，但失败原因不同。材料记录的是当时环境的失败，不是可复现的失败。</p>
+
+<h3>2.5 作者自述的缺口（未替我补）</h3>
+<ul>
+<li>M1 README：未接真实公开数据；SBI 加速、PDO 通道、空间组学降维未做；CNA/甲基化 TF 为占位。</li>
+<li>M3 docs/01：P0-A 变异索引未进似然；P0-B 左删失只标记未建模；P0-C counts/TF 误差未传播；P0-D CHIP 规则化；P0-E maxAF×2 强假设；P1 时间原点、缺失机制、LOD 契约。</li>
+<li>M3 docs/08：m0 复制到所有来源、单一扰动时间、共享 k、内标不能代表全流程、对数正态误差未验证、Stan 模板未编译。</li>
+<li>M2 p2268：TRACERx 访问权、内标采购、术后小时级采样、TOPMed 先验、liftover chain 文件。</li>
+</ul>
+
+<h3>2.6 原文 vs 我的推断</h3>
+<table>
+<thead><tr><th>项</th><th>【原文】</th><th>【推断】需验证</th></tr></thead>
+<tbody>
+<tr><td>观测方程有效性</td><td>死亡率加权公式（M1 docs/03）</td><td>与“ctDNA 清零≠病灶清除”相容；但 β 从未被测，若 β≈1 则与朴素模型无差别</td></tr>
+<tr><td>公开数据能否支撑动力学</td><td>“只有 WJOG8815L 与杭州队列够密”</td><td>按材料自己的 gate（≥3 点跨 ≥2 半衰期），周期级采样对 k 仍是零信息</td></tr>
+<tr><td>两克隆模型</td><td>以 K=2 为主模型</td><td>无克隆私有标记时 K=2 与 K=1 观测等价，当前 demo 的“克隆”不可辨识</td></tr>
+<tr><td>380 万预算</td><td>M1 docs/03 §八</td><td>未含伦理、随访、重采；实际更高（无报价依据）</td></tr>
+<tr><td>11 领域泛化</td><td>M2 p9–p22 主张同构</td><td>只在“比例+背景+误差”层同构；采纳 M3 的 80/15/5 更保守口径</td></tr>
+</tbody></table>
+
+<h3>2.7 材料内部不一致</h3>
+<ol>
+<li><b>EGA 编号冲突</b>：M1 docs/02 写 <code>EGAS00001004539</code>，M1 docs/00 第 13 轮写 <code>EGAS00001004543</code>，M3 用 <code>EGAD00001010031</code>/<code>EGAS50000001187</code>；四者不可互换。</li>
+<li><b>WJOG8815L 例数</b>：M1 未给 n，M3 给 52（二手转述）。</li>
+<li><b>FLAURA/AURA3 146 例配对</b>：只出现在 M1，无 DOI/accession。</li>
+<li><b>框架层数</b>：标题“四层”，表格 5 行（含个体层）。</li>
+<li><b>测试数</b>：6/6 声称；干净环境 5/6（M3 亦复现 5/6）。</li>
+<li><b>范式冲突</b>：M1 做 TF/克隆比例，M2 主张换成 r<sub>s</sub>/k，M3 docs/08 又指出月级数据不可辨识；三份材料未给统一裁决。</li>
+</ol>
+
+<h2>3. 链接、公开数据集与仓库清单</h2>
+<p>完整表（含每条的文件与行号锚点）在 <code>docs/01_link_inventory.md</code>。这里给汇总。</p>
+
+<table>
+<thead><tr><th>类别</th><th>条数</th><th>代表性条目</th><th>可得性</th></tr></thead>
+<tbody>
+<tr><td>GitHub 仓库</td><td>18</td><td>nf-core/oncoanalyser、sarek、methylseq、tools；ichorCNA；bcftools；cmdstanpy；oncotraj；scanpy/anndata/scvi-tools/squidpy/pertpy/scPerturb；PhysiCell；CompuCell3D；deepctmut；fragmentomics</td><td>全部公开，已克隆</td></tr>
+<tr><td>分析性能数据</td><td>3</td><td>NIST GIAB HG008-T/HG009、HG002 mosaic、SEQC2 ctDNA</td><td>页面公开；文件未下载</td></tr>
+<tr><td>受控临床队列</td><td>5</td><td>TRACERx ctDNA（EGAD00001010031）、TRACERx WGS（EGAS50000001187）、TOPMed（phs001974）、GENIE BPC、肾移植 dd-cfDNA</td><td>需 DAC/DbGaP/DTA，未申请</td></tr>
+<tr><td>公开/注册临床基因组</td><td>6</td><td>OncoTraj（代码公开、数据不分发）、WJOG8815L（论文）、cBioPortal、GDC/TCGA、HTAN、DepMap</td><td>分级可得</td></tr>
+<tr><td>M1 额外队列</td><td>6</td><td>FLAURA/AURA3、杭州 168、EGA 43 例、ELUCIDATOR、Mendeley 30、自建队列</td><td>无 DOI/编号冲突/不存在</td></tr>
+<tr><td>商业标准品</td><td>3</td><td>Twist cfDNA Pan-Cancer RS v2、Horizon HD789/OncoSpan、SNAQ-SEQ</td><td>需采购，未引入</td></tr>
+</tbody></table>
+
+<p>DOCX 全文没有 URL，数据源只以名称/编号出现（<code>EGAD00001010031</code>、<code>phs001974</code>、<code>HG008-T</code> 等），
+因此链接清单的主源是 M3 的 <code>catalogs/</code>，DOCX 用段落号补位。M1 docs/02 §七 的 20 条文献为概念引用、无 DOI，未计入证据强度。</p>
+
+<h2>4. 克隆清单（commit / 许可 / 体积）</h2>
+<p>方式：<code>git clone --depth 1 --single-branch --no-tags</code>；18/18 成功，合计约 1.3&nbsp;GB；路径 <code>external/upstream/</code>（已 gitignore）。
+机器可读：<code>evidence/clone_manifest.csv</code>。</p>
+<table>
+<thead><tr><th>仓库</th><th>commit</th><th>提交日期</th><th>体积</th><th>许可（本地实读）</th></tr></thead>
+<tbody>
+<tr><td>nf-core/oncoanalyser</td><td><code>20362db</code></td><td>2026-12-03</td><td>5.2M</td><td>MIT</td></tr>
+<tr><td>nf-core/sarek</td><td><code>786a11b</code></td><td>2026-11-11</td><td>44M</td><td>MIT</td></tr>
+<tr><td>nf-core/methylseq</td><td><code>46c8b0a</code></td><td>2026-12-07</td><td>14M</td><td>MIT</td></tr>
+<tr><td>nf-core/tools</td><td><code>9ae33b4</code></td><td>2026-11-11</td><td>9.0M</td><td>MIT</td></tr>
+<tr><td>broadinstitute/ichorCNA</td><td><code>5bfc03e</code></td><td>2019-12-18</td><td>21M</td><td><b>GPL-3.0</b></td></tr>
+<tr><td>OpenOmics/fragmentomics</td><td><code>9d12c93</code></td><td>2026-10-19</td><td>1.5M</td><td>MIT</td></tr>
+<tr><td>samtools/bcftools</td><td><code>a7a5daf</code></td><td>2026-12-12</td><td>29M</td><td>MIT/Expat <b>或</b> GPL（双许可）</td></tr>
+<tr><td>stan-dev/cmdstanpy</td><td><code>508296d</code></td><td>2026-12-15</td><td>72M</td><td>BSD-3-Clause</td></tr>
+<tr><td>span-ai-labs/oncotraj</td><td><code>9ee4a1c</code></td><td>2026-10-10</td><td>2.7M</td><td>MIT（数据不分发）</td></tr>
+<tr><td>scverse/scanpy</td><td><code>c1210a1</code></td><td>2026-12-15</td><td>71M</td><td>BSD-3-Clause</td></tr>
+<tr><td>scverse/anndata</td><td><code>5033e09</code></td><td>2026-12-15</td><td>13M</td><td>BSD-3-Clause</td></tr>
+<tr><td>scverse/scvi-tools</td><td><code>ad51ca7</code></td><td>2026-12-14</td><td>28M</td><td>BSD-3-Clause</td></tr>
+<tr><td>scverse/squidpy</td><td><code>9a25c66</code></td><td>2026-12-15</td><td>269M</td><td>BSD-3-Clause</td></tr>
+<tr><td>scverse/pertpy</td><td><code>4e53760</code></td><td>2026-12-15</td><td>12M</td><td>MIT</td></tr>
+<tr><td>sanderlab/scPerturb</td><td><code>b69f72a</code></td><td>2025-02-25</td><td>405M</td><td>MIT（数据另计）</td></tr>
+<tr><td>MathCancer/PhysiCell</td><td><code>69a23db</code></td><td>2025-01-31</td><td>52M</td><td>BSD-3 + 子组件许可</td></tr>
+<tr><td>CompuCell3D/CompuCell3D</td><td><code>9720568</code></td><td>2026-10-27</td><td>57M</td><td>MIT</td></tr>
+<tr><td>TRON-Bioinformatics/deepctmut</td><td><code>1f62de4</code></td><td>2026-07-27</td><td>161M</td><td>MIT</td></tr>
+</tbody></table>
+
+<div class="note">
+<b>许可边界。</b>ichorCNA 是 GPL-3.0，只能以独立进程/容器调用，不作静态链接；bcftools 为 MIT 或 GPL 双许可，启用 GSL 时受 GPL 约束；
+scPerturb 代码 MIT 但数据依 Zenodo/原文条款；nf-core 流程代码 MIT，运行时容器与参考基因组另有条款；PhysiCell 的 <code>licenses/</code> 下还有 BioFVM/MaBoSS/pugixml。
+</div>
+
+<h3>未获取的资源（逐条原因）</h3>
+<ul>
+<li><b>受控</b>：TRACERx ctDNA/WGS（EGA DAC + DTA）、TOPMed（dbGaP）、GENIE BPC（注册）、肾移植 dd-cfDNA（联盟审批 + DTA）。</li>
+<li><b>协议限制</b>：OncoTraj harmonized 数据——仓库 README 明确“not redistributed”。</li>
+<li><b>体积</b>：SEQC2 原始 FASTQ、NIST GIAB 数据文件——本期只做目录登记。</li>
+<li><b>来源不明</b>：M1 的 FLAURA/AURA3、杭州、ELUCIDATOR、Mendeley、EGA 43 例；材料自述“未查到编号”的 NHANES/TOXCAST/职业暴露队列。</li>
+<li><b>付费</b>：Twist / Horizon / SNAQ-SEQ 标准品——不引入。</li>
+</ul>
+
+<h2>5. 建仓结果</h2>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>目标</td><td><code>yimeng2026/ctdna-modeling</code>（建议名；备选 <code>ctdna-modeling</code> 已足够唯一）</td></tr>
+<tr><td>尝试命令</td><td><code>gh repo create yimeng2026/ctdna-modeling --public --description "..."</code></td></tr>
+<tr><td>返回</td><td><code>To use GitHub CLI in automation, set the GH_TOKEN environment variable.</code>（未登录）；<code>git ls-remote</code> 要求输入用户名（terminal prompts disabled）</td></tr>
+<tr><td>结论</td><td><b>建仓被拒，远端不存在</b>；未占用任何其他仓库，未创建替代仓</td></tr>
+<tr><td>本地仓</td><td>已 <code>git init -b main</code> 并提交：HEAD <code>23893e7</code>（骨架 <code>f18fc28</code> → 报告与台账对齐 <code>485fd13</code> → CSV 修正 <code>23893e7</code>），19 个文件；预注册、清单、评估、计划齐备</td></tr>
+<tr><td>解除条件</td><td>提供 <code>GH_TOKEN</code>（repo 权限）或完成 <code>gh auth login</code>，然后：<br><code>cd ctdna-modeling &amp;&amp; git remote add origin https://github.com/yimeng2026/ctdna-modeling.git &amp;&amp; git push -u origin main</code></td></tr>
+</tbody></table>
+<p>本地仓骨架：<code>prereg/</code>、<code>data/registry/</code>、<code>methods/</code>、<code>results/</code>、<code>evidence/</code>、<code>docs/</code>，另有 <code>external/</code>（克隆，gitignore）。
+README 写入了项目定位、材料清单、五级证据口径、当前台账与边界声明。</p>
+
+<h2>6. 总体评估</h2>
+
+<h3>6.1 方法可行性：中</h3>
+<table>
+<thead><tr><th>组件</th><th>判断</th><th>依据</th></tr></thead>
+<tbody>
+<tr><td>命名/坐标归一</td><td>可行</td><td>别名表 + 复合拆分已有；缺 <code>bcftools norm</code> 与 liftover 实际执行</td></tr>
+<tr><td>平台/误差模型</td><td>部分可行</td><td>6 类平台固定 LOD；per-variant LOD95 未实测</td></tr>
+<tr><td>CHIP 来源分解</td><td><b>当前实现不可行</b></td><td><code>step3_chip.py:24–42</code> 是规则 + 1/9 降权，不是来源模型</td></tr>
+<tr><td>TF 三法交叉</td><td>部分可行</td><td><code>maxAF×2</code> 无 LOH 时高估；CNA/甲基化为占位</td></tr>
+<tr><td>两克隆 Stan</td><td>结构可行，<b>似然有阻断</b></td><td><code>two_clone_ctdna.stan:123–136</code>：var 未用、左删失跳过、counts/tf_sd 未入似然</td></tr>
+<tr><td>释放—清除（r<sub>s</sub>, k）</td><td>方法成立，<b>本项目数据不可行</b></td><td>需小时级采样 + 绝对浓度 + 内标</td></tr>
+</tbody></table>
+
+<h3>6.2 数据是否够支撑建模：不够</h3>
+<table>
+<thead><tr><th>需要</th><th>现有</th><th>差距</th></tr></thead>
+<tbody>
+<tr><td>患者数</td><td>1</td><td>层次模型至少 ~20 例（材料自己写“前 20 例 MCMC”）</td></tr>
+<tr><td>每患者时点</td><td>2</td><td>两克隆需 ≥4–5 点才可能分开 r 与 d</td></tr>
+<tr><td>变异数</td><td>4</td><td>克隆私有标记要求每克隆多个变异</td></tr>
+<tr><td>配对 WBC</td><td>0</td><td>CHIP 无法排除</td></tr>
+<tr><td>绝对浓度</td><td>1 条</td><td>新范式需每样本 copies/mL + 回收率</td></tr>
+<tr><td>影像/结局</td><td>1 条 SD</td><td>无法做疗效关联</td></tr>
+<tr><td>外部真值</td><td>0</td><td>无 GIAB/SEQC2 校准文件</td></tr>
+</tbody></table>
+
+<h3>6.3 可复现性：测试层可复现，模型层不可复现</h3>
+<ul>
+<li>材料完整性、三次测试运行、克隆、URL 核查：可重跑（<code>executed</code>）。</li>
+<li>端到端数值、Stan 编译/采样：未复现（<code>NOT_VERIFIED</code>）。</li>
+<li>无依赖锁定：pandas 版本漂移已改变测试结果，这是实证。</li>
+</ul>
+
+<h3>6.4 伦理与临床边界：清楚</h3>
+<ul>
+<li>材料自述“决策支持、不进自动处方”，与 ESMO/NCCN 不推荐仅凭 VAF 换药一致。</li>
+<li>无患者身份信息；受控数据未下载、未再分发。</li>
+<li><b>没有</b>伦理批件、知情同意、IRB、DUA/DSA；本仓不伪造，也不把方法学分析写成“已通过审查”。</li>
+<li>接入真实样本前必须补齐：伦理批件号、同意版本、数据管理计划、退出机制。</li>
+</ul>
+
+<h3>6.5 三分法</h3>
+<table>
+<thead><tr><th>类别</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td><b>已验证</b>（executed）</td><td>材料哈希；原型 5/6；修复副本 10/10；工作台 16/16；18 仓克隆；43 URL 可访问；建仓被拒；CmdStan 构建失败</td></tr>
+<tr><td><b>可复现</b></td><td>上述测试在本机同环境重跑一致；<b>但无一条 <code>numerically_reproduced</code></b>（缺输入/输出哈希与容差，且无独立第二实现）</td></tr>
+<tr><td><b>未验证</b>（NOT_VERIFIED）</td><td>任何参数估计（r<sub>R</sub>/r<sub>S</sub>、β、TF、k、r<sub>s</sub>）；任何预测性能；死亡率加权相对朴素模型的增益；两克隆可辨识性；Stan 能否编译/采样；M1 五个队列的规模与编号；临床效用</td></tr>
+</tbody></table>
+
+<h3>6.6 对材料自评的复核</h3>
+<table>
+<thead><tr><th>维度</th><th>材料分</th><th>我的分</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>研究问题潜力</td><td>4.5</td><td>4.0</td><td>问题真实；两条估计目标尚未合成可检验设计</td></tr>
+<tr><td>代码模块化</td><td>2.5</td><td>2.5</td><td>一致</td></tr>
+<tr><td>统计正确性</td><td>1.5</td><td><b>1.0</b></td><td><code>_to_stan</code> 把变异硬编码成 R/S 两类，等于写死生物学假设</td></tr>
+<tr><td>数据质量与规模</td><td>0.5</td><td>0.5</td><td>一致</td></tr>
+<tr><td>临床验证</td><td>0.5</td><td><b>0.0</b></td><td>无伦理批件、无前瞻设计、无终点定义</td></tr>
+<tr><td>可复现工程</td><td>1.5</td><td>1.5</td><td>缺依赖锁定与 CI</td></tr>
+<tr><td>数据治理</td><td>1.0</td><td>1.0</td><td>有来源意识，缺 dataset-level DUO</td></tr>
+</tbody></table>
+
+<h2>7. 三阶段后续计划</h2>
+<table>
+<thead><tr><th>阶段</th><th>输入</th><th>动作</th><th>产出</th><th>判定标准</th></tr></thead>
+<tbody>
+<tr>
+<td><b>一 补数据</b><br>（测量学与背景）</td>
+<td>SEQC2 补充数据、NIST GIAB HG008-T/HG009/HG002、配对 PBMC-血浆（≥10 例）、平台空白 PON</td>
+<td>按平台×替换类别×UMI×输入量实测误差与 LOD95；稀释系列比对；配对 WBC 来源表；下载 manifest（URL/release/SHA256/DUO）</td>
+<td><code>data/registry/</code> 记录、<code>results/s1/</code> LOD 表、校准回执</td>
+<td>每平台 ≥3 个 VAF 梯度；预测/实测 LOD 比值 ∈ [0.5,2]；空白 PON 假阳性可复算；映射无缺行；全部有哈希</td>
+</tr>
+<tr>
+<td><b>二 细化研究</b><br>（识别性）</td>
+<td>阶段一误差表；HG008-T 克隆真值（≥200×）；合成数据生成器；配对计数</td>
+<td>variant-aware 计数似然 + 左删失 log-CDF；TF 带误差；CHIP 进联合模型；M0–M5 模拟恢复 / profile likelihood / SBC / PPC；锁依赖</td>
+<td>模型规格 v1、恢复报告（偏差/覆盖率）、可辨识性图谱</td>
+<td>已知真值偏差 &lt;20%、覆盖率 85–95%；k 的 CI 宽度比 &lt;3 才报点估计；删失正对照有效；SBC 秩近似均匀</td>
+</tr>
+<tr>
+<td><b>三 解释与预测</b></td>
+<td>独立外部队列（首选 TRACERx，需 DAC）；基线（朴素 VAF、maxAF×2、ichorCNA）</td>
+<td>患者级切分 + 泄漏审计；配对基线比较；校准与决策曲线；负对照（CHIP-only、时间置换）；失败样本归因</td>
+<td>外部验证报告、模型卡、可复现实验包</td>
+<td>预注册指标 + 95% CI；校准斜率 0.9–1.1；相对最强基线增量 CI 下界 &gt;0；子群（含变差）全报</td>
+</tr>
+</tbody></table>
+<p><b>Kill criteria</b>：G1 不过 → 停建模先修实验；参数相关 &gt;0.9 或 silhouette &lt;0.25 → 只报组合量；G3 不显著 → 回阶段二查映射与识别性，<b>不加样本硬撑</b>；拿不到独立外部集 → 只发布方法学，不发布性能。</p>
+<p class="muted">跨领域（dd-cfDNA 移植、NIPT、mNGS）不在三阶段内；采纳 M3 的 80/15/5，V0 未过 G3 不开第二垂直。</p>
+
+<h2>8. 风险与 NOT_VERIFIED</h2>
+
+<h3>8.1 主要风险</h3>
+<table>
+<thead><tr><th>风险</th><th>触发</th><th>影响</th><th>缓解</th></tr></thead>
+<tbody>
+<tr><td>误差未标定就建模</td><td>直接进 MCMC</td><td>参数全错但诊断“漂亮”</td><td>S1 gate：LOD 比值 ∈ [0.5,2]</td></tr>
+<tr><td>背景未分解</td><td>无配对 WBC</td><td>CHIP 当耐药突变</td><td>PBMC 联合似然；无配对时扩大不确定性而非固定降权</td></tr>
+<tr><td>时间原点漂移</td><td>exposure 与 sample 不同零点</td><td>r 与 d 互相补偿</td><td>显式 reference event；禁止隐式改 day</td></tr>
+<tr><td>数据泄漏</td><td>同患者跨 train/test</td><td>外部验证虚高</td><td>患者级切分 + 泄漏审计</td></tr>
+<tr><td>许可越界</td><td>受控数据进公开仓</td><td>合规事故</td><td>只放 schema/代码/汇总</td></tr>
+<tr><td>领域扩散</td><td>同时开 4 个垂直</td><td>全部停在 demo</td><td>80/15/5 + 串行 gate</td></tr>
+<tr><td>合成结果被当患者证据</td><td>demo 被引用</td><td>学术不端</td><td>强制 <code>synthetic_only=true</code></td></tr>
+<tr><td>依赖漂移</td><td>pandas/numpy 升级</td><td>同命令不同结果（已发生）</td><td>锁 lock 文件 + 容器 + 记录版本</td></tr>
+</tbody></table>
+
+<h3>8.2 NOT_VERIFIED 清单（节选；全表 43 条在 docs/04）</h3>
+<table>
+<thead><tr><th>ID</th><th>条目</th><th>为什么未验证</th></tr></thead>
+<tbody>
+<tr><td>NV-01/02/03</td><td>FLAURA/AURA3 146 例、WJOG8815L 52 例、杭州 72/57</td><td>无 DOI/表号，或单中心未公开</td></tr>
+<tr><td>NV-04/05/06</td><td>EGA 43 例、ELUCIDATOR、Mendeley 30</td><td>编号冲突 / 无 accession / 无 DOI</td></tr>
+<tr><td>NV-11/12</td><td>TF 截点 1.6%、一代奥希耐药 ~60%</td><td>无引文、分母未定义</td></tr>
+<tr><td>NV-20/21</td><td>死亡率加权优于朴素 VAF；β 的取值</td><td>从未在同一数据比较；无实测 δ</td></tr>
+<tr><td>NV-22/23</td><td>两克隆可辨识；先验 r<sub>R</sub>/r<sub>S</sub>=0.85 等</td><td>无克隆私有标记；先验自认占位</td></tr>
+<tr><td>NV-25/26</td><td>k≈0.35/h；术后 0/2/4/8h 最优</td><td>文献范围宽；线性化假设</td></tr>
+<tr><td>NV-27</td><td>HG008-T 30× 功效 0.22 / 200× 0.92</td><td>二项功效，未含过离散</td></tr>
+<tr><td>NV-30/31/32</td><td>6/6 测试；端到端输出；Stan 编译采样</td><td>实测 5/6；缺哈希；无工具链</td></tr>
+<tr><td>NV-40..43</td><td>伦理批件、临床效用、再分发许可、预算</td><td>不存在 / 未做 / 未取得 / 无报价</td></tr>
+</tbody></table>
+
+<h2>9. 复现命令</h2>
+<pre># 材料校验
+sha256sum "…/ctDNA癌症建模项目包.zip" "…/新建 DOCX 文档.docx" "…/ctDNA_全面推进_…_2026-12-17.zip"
+
+# 原型（5 passed / 1 failed）
+cd &lt;解压&gt;/ctdna_cancer_project/code &amp;&amp; PYTHONPATH=. python3 -m pytest tests -q
+
+# 修复副本（10 passed）
+cd &lt;解压&gt;/ctdna_research_expansion_pack/patched_legacy_project &amp;&amp; PYTHONPATH=code python3 -m pytest -q code/tests
+
+# 研究工作台（16 passed）
+cd &lt;解压&gt;/ctdna_research_expansion_pack/research_workbench &amp;&amp; PYTHONPATH=src python3 -m pytest -q
+
+# 环境：Python 3.13.5 / pytest 9.1.1 / pandas 3.0.5 / scipy 1.18.0</pre>
+
+<footer>
+本报告的所有结论均可在 <code>ctdna-modeling/evidence/</code> 下找到锚点。未执行的计划、未获取的数据、未验证的数值，
+一律标注 NOT_VERIFIED，不作“初步显示/有望”式表述。本报告不构成临床建议，也不声称任何监管或伦理批准。
+</footer>
+
+</main>
+</body>
+</html>
