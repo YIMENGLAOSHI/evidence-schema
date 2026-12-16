@@ -1244,6 +1244,11 @@ def _validate_synthesis_semantics(data: Dict[str, Any]) -> List[Dict[str, str]]:
 
 
 def _validate_reference_positive_semantics(data: Dict[str, Any]) -> List[Dict[str, str]]:
+    """语义层仅保留 JSON Schema 无法表达的规则。
+
+    current_level 枚举由 schema 的 $ref evidence-level.schema.json#/$defs/level 原生校验，
+    此处仅做 case id 跨数组项唯一性检查（JSON Schema 不支持按字段值去重）。
+    """
     errors: List[Dict[str, str]] = []
     cases = data.get("cases") or []
     seen = set()
@@ -1255,13 +1260,6 @@ def _validate_reference_positive_semantics(data: Dict[str, Any]) -> List[Dict[st
         if rid in seen:
             errors.append(_err(path + ".id", "unique", "duplicate case id %r" % rid))
         seen.add(rid)
-        # current_level 应为五级枚举之一（schema 只写了 type: string）
-        cl = str(case.get("current_level", "")).strip()
-        if cl and cl not in LEVELS:
-            errors.append(_err(
-                path + ".current_level", "enum",
-                "current_level %r 不在五级量表 %s 内" % (cl, LEVELS),
-            ))
     return errors
 
 
@@ -1959,9 +1957,10 @@ def selftest(validator: SchemaValidator) -> int:
         return "SID schema + 证据级/判定态门禁"
     run("synthesis-incompleteness", check_synthesis)
 
-    # 13. reference-positive schema 集成 + current_level 枚举
+    # 13. reference-positive schema 集成 + current_level enum（schema 原生，2.0.0 breaking）
     def check_reference_positive() -> str:
         ok = {
+            "schemaVersion": "2.0.0",
             "registry": "ref-pos", "audit_date": "2026-11-27", "doctrine": "SID",
             "cases": [{
                 "id": "RP-OK", "kind": "reference_positive", "title": "A Good Paper",
@@ -1975,7 +1974,7 @@ def selftest(validator: SchemaValidator) -> int:
             }],
         }
         expect(validate_payload(ok, "reference-positive", validator, "."), "valid ref-positive")
-        # negative: current_level 非法
+        # negative: current_level 非法 — 现在由 schema 原生拦截（$ref evidence-level#/$defs/level）
         bad = json.loads(json.dumps(ok))
         bad["cases"][0]["current_level"] = "verified"
         expect_fail(validate_payload(bad, "reference-positive", validator, "."), "current_level not in five-level scale")
@@ -1983,7 +1982,7 @@ def selftest(validator: SchemaValidator) -> int:
         bad = json.loads(json.dumps(ok))
         bad["cases"].append(json.loads(json.dumps(bad["cases"][0])))
         expect_fail(validate_payload(bad, "reference-positive", validator, "."), "duplicate case id")
-        return "reference-positive schema + current_level 枚举"
+        return "reference-positive schema 2.0.0 + current_level enum + case id 唯一"
     run("reference-positive", check_reference_positive)
 
     # 14. model-claim schema 集成 + NOT_VERIFIED 缺口说明
