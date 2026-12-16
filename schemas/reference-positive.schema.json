@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/yimeng2026/evidence-schema/blob/main/schemas/reference-positive.schema.json",
   "title": "reference-positive-cases",
-  "description": "证据结构合格的外部工作登记表。与 incompleteness-breakpoints.json 相对：后者登记被质疑的断点，本表登记可放行的清白样本。SID 要求审计工具既能判过界也能放行清白。",
+  "description": "证据结构合格的外部工作登记表。与 incompleteness-breakpoints.json 相对：后者登记被质疑的断点，本表登记可放行的清白样本。SID 要求审计工具既能判过界也能放行清白。schemaVersion 2.0.0 改动：current_level 从自由字符串升为与 evidence-level.schema.json 同构的五级 enum（breaking change，非法值会被 schema 原生拒绝）。",
   "type": "object",
   "required": [
     "registry",
@@ -10,6 +11,10 @@
     "cases"
   ],
   "properties": {
+    "schemaVersion": {
+      "const": "2.0.0",
+      "description": "可选但推荐。声明本记录遵循 reference-positive schema 2.0.0；未填写时按 current_level 是否为五级枚举来兼容推断。"
+    },
     "registry": {
       "type": "string"
     },
@@ -146,7 +151,8 @@
           }
         },
         "current_level": {
-          "type": "string"
+          "$ref": "evidence-level.schema.json#/$defs/level",
+          "description": "必须与 evidence-level.schema.json 的五级量表枚举同构。breaking change：1.0.0 时代允许任意字符串，2.0.0 起由 schema 原生校验。"
         },
         "ceiling_reason": {
           "type": "string"
