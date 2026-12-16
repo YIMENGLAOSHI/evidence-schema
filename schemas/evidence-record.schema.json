@@ -67,11 +67,25 @@
           "id": { "type": "string", "pattern": "^C[0-9]+$" },
           "text": { "type": "string", "minLength": 3 },
           "status": { "enum": ["supported", "limited", "refuted", "untested"] },
+          "gapExplanation": {
+            "type": "string",
+            "minLength": 5,
+            "description": "当 status=untested 时必填：说明为什么未测、什么缺口阻断、何时可补上。不得用空值或 '未测' 之类单字应付。"
+          },
           "evidenceRefs": {
             "type": "array",
             "items": { "type": "string", "minLength": 2 }
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "status": { "const": "untested" } }, "required": ["status"] },
+            "then": {
+              "required": ["gapExplanation"],
+              "properties": { "gapExplanation": { "type": "string", "minLength": 5 } }
+            }
+          }
+        ]
       }
     },
     "scope": {
@@ -160,7 +174,12 @@
         "properties": {
           "id": { "type": "string", "pattern": "^SRC-[0-9]+$" },
           "label": { "type": "string", "minLength": 2 },
-          "locator": { "type": "string", "minLength": 3 },
+          "locator": {
+            "type": "string",
+            "minLength": 3,
+            "format": "uri",
+            "description": "可定位锚点：必须是合法 URI（https://...、doi:...、git@<sha>:path、fixture://... 等），禁止无 scheme 的自由文本。"
+          },
           "sha256": { "$ref": "evidence-level.schema.json#/$defs/sha256" },
           "tier": { "$ref": "evidence-level.schema.json#/$defs/sourceTier" }
         }

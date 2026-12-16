@@ -1113,6 +1113,9 @@ KIND_LABELS = {
     "review": "six-dimension-review",
     "mapping": "format-mapping",
     "levels": "evidence-level",
+    "synthesis": "synthesis-incompleteness",
+    "reference-positive": "reference-positive",
+    "model-claim": "model-claim",
 }
 
 
@@ -1138,6 +1141,12 @@ def detect_kind(data: Any, override: Optional[str] = None) -> str:
         return "mapping"
     if "evidence-level.schema.json" in declared:
         return "levels"
+    if "synthesis-incompleteness.schema.json" in declared:
+        return "synthesis"
+    if "reference-positive.schema.json" in declared:
+        return "reference-positive"
+    if "model-claim.schema.json" in declared:
+        return "model-claim"
     if "level" in data and "subject" in data:
         return "record"
     if "payloadSha256" in data and "payload" in data:
@@ -1148,6 +1157,14 @@ def detect_kind(data: Any, override: Optional[str] = None) -> str:
         return "review"
     if "entries" in data and "registryType" in data:
         return "upstream"
+    if "claims" in data and isinstance(data.get("claims"), list) and "claim" not in data and "registry" not in data:
+        # model-claim / evidence-record 都有 claims；evidence-record 还有 level/subject；
+        # 这里命中 model-claim 自动检测（无 level 也无 subject 的 claims 列表）
+        return "model-claim"
+    if "registry" in data and "cases" in data:
+        return "reference-positive"
+    if "judgmentState" in data or "ontClass" in data:
+        return "synthesis"
     raise EvidenceError("cannot detect evidence kind; pass --schema explicitly")
 
 
@@ -1170,7 +1187,112 @@ def validate_payload(
     if kind == "levels":
         schema, base = validator.load_schema("evidence-level.schema.json")
         return validator.validate(data, schema, base, schema)
+    if kind == "synthesis":
+        schema, base = validator.load_schema("synthesis-incompleteness.schema.json")
+        errors = validator.validate(data, schema, base, schema)
+        if errors or not isinstance(data, dict):
+            return errors
+        errors.extend(_validate_synthesis_semantics(data))
+        return errors
+    if kind == "reference-positive":
+        schema, base = validator.load_schema("reference-positive.schema.json")
+        errors = validator.validate(data, schema, base, schema)
+        if errors or not isinstance(data, dict):
+            return errors
+        errors.extend(_validate_reference_positive_semantics(data))
+        return errors
+    if kind == "model-claim":
+        schema, base = validator.load_schema("model-claim.schema.json")
+        errors = validator.validate(data, schema, base, schema)
+        if errors or not isinstance(data, dict):
+            return errors
+        errors.extend(_validate_model_claim_semantics(data))
+        return errors
     raise EvidenceError("unhandled kind %r" % kind)
+
+
+# ---------------------------------------------------------------------------
+# Semantic helpers for newly-integrated schemas
+# ---------------------------------------------------------------------------
+
+def _validate_synthesis_semantics(data: Dict[str, Any]) -> List[Dict[str, str]]:
+    errors: List[Dict[str, str]] = []
+    # 证据级不得高于 judgmentState 允许的上限
+    js = str(data.get("judgmentState", "suspended"))
+    level_max = {
+        "reject": "generated", "stop_loss": "generated",
+        "suspended": "executed",
+        "pass_with_addendum": "machine_checked",
+        "pass": "numerically_reproduced",
+    }.get(js, "executed")
+    level_idx = {lvl: i for i, lvl in enumerate(LEVELS)}
+    claim_level = data.get("evidenceLevel")
+    if claim_level in level_idx and level_idx[claim_level] > level_idx[level_max]:
+        errors.append(_err(
+            "$.evidenceLevel", "invariant",
+            "evidenceLevel=%s 高于 judgmentState=%s 允许的 %s" % (claim_level, js, level_max),
+        ))
+    # certificate.receiptConfirmed=false 时不得宣称 externally_validated（schema allOf 已拦截，这里是保险）
+    if claim_level == "externally_validated":
+        cert = data.get("certificate") or {}
+        if not cert.get("receiptConfirmed"):
+            errors.append(_err(
+                "$.certificate.receiptConfirmed", "upgrade",
+                "externally_validated 必须 receiptConfirmed=true",
+            ))
+    return errors
+
+
+def _validate_reference_positive_semantics(data: Dict[str, Any]) -> List[Dict[str, str]]:
+    errors: List[Dict[str, str]] = []
+    cases = data.get("cases") or []
+    seen = set()
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict):
+            continue
+        path = "$.cases[%d]" % index
+        rid = str(case.get("id", ""))
+        if rid in seen:
+            errors.append(_err(path + ".id", "unique", "duplicate case id %r" % rid))
+        seen.add(rid)
+        # current_level 应为五级枚举之一（schema 只写了 type: string）
+        cl = str(case.get("current_level", "")).strip()
+        if cl and cl not in LEVELS:
+            errors.append(_err(
+                path + ".current_level", "enum",
+                "current_level %r 不在五级量表 %s 内" % (cl, LEVELS),
+            ))
+    return errors
+
+
+def _validate_model_claim_semantics(data: Dict[str, Any]) -> List[Dict[str, str]]:
+    errors: List[Dict[str, str]] = []
+    anchors = data.get("anchors") or []
+    for index, anchor in enumerate(anchors):
+        if not isinstance(anchor, dict):
+            continue
+        path = "$.anchors[%d]" % index
+        # verified=null 必须补 "NOT_VERIFIED 缺口说明"
+        v = anchor.get("verified")
+        if v is None:
+            if not anchor.get("gapExplanation") and not anchor.get("note"):
+                errors.append(_err(
+                    path + ".verified", "gapExplanation",
+                    "verified=null（NOT_VERIFIED）的锚点必须说明为什么未核验：填 gapExplanation 或 note",
+                ))
+    # headline=True 的主张不应同时标注 surrogate_declared=false 的 endpoint
+    for index, claim in enumerate(data.get("claims", []) or []):
+        if not isinstance(claim, dict):
+            continue
+        path = "$.claims[%d]" % index
+        if claim.get("headline") is True:
+            ep = claim.get("endpoint") or {}
+            if ep.get("type") == "surrogate" and not ep.get("surrogate_declared"):
+                errors.append(_err(
+                    path + ".endpoint", "disclosure",
+                    "标题主张但 endpoint 是 surrogate 未声明 surrogate_declared=true",
+                ))
+    return errors
 
 
 # ---------------------------------------------------------------------------
@@ -1797,6 +1919,104 @@ def selftest(validator: SchemaValidator) -> int:
         return "%d formats covered (%d/%d business repos); no illegal cross-dimension or forbidden level mapping; hard boundaries declared" % (
             len(ids), len(ids), len(FORMAT_IDS))
     run("format mapping", check_mapping)
+
+    # 11. evidence-record 新规则：untested 缺口说明 + locator 必须是 URI
+    def check_record_hardening() -> str:
+        # positive: untested 配 gapExplanation
+        base = _base_record("generated")
+        base["claims"] = [{
+            "id": "C1", "text": "fixture claim",
+            "status": "untested", "evidenceRefs": ["SRC-1"],
+            "gapExplanation": "unit-test fixture，未真实执行",
+        }]
+        expect(validate_evidence_record(base, validator, "."), "untested with gapExplanation")
+        # negative: untested 缺 gapExplanation
+        bad = json.loads(json.dumps(base))
+        bad["claims"] = [{"id": "C1", "text": "fixture", "status": "untested", "evidenceRefs": ["SRC-1"]}]
+        expect_fail(validate_evidence_record(bad, validator, "."), "untested without gapExplanation")
+        # negative: locator 无 scheme（纯自由文本）
+        bad = json.loads(json.dumps(base))
+        bad["sources"] = [{"label": "笔记", "locator": "garden-ecosystem README", "tier": "unknown"}]
+        expect_fail(validate_evidence_record(bad, validator, "."), "locator without URI scheme")
+        return "untested 缺口说明 + locator URI 硬约束"
+    run("evidence-record hardening", check_record_hardening)
+
+    # 12. synthesis-incompleteness schema 集成 + 门禁
+    def check_synthesis() -> str:
+        # positive: pass + machine_checked（上限 pass=4 / machine_checked=2）
+        ok = {
+            "id": "ST-SYN-OK", "claim": "fixture bridge", "ontClass": "metric",
+            "judgmentState": "pass_with_addendum", "evidenceLevel": "machine_checked",
+            "synthetic": True,
+            "certificate": {"residues": ["x"], "authorHandoff": "A", "recipientHandoff": "R", "receiptConfirmed": True},
+        }
+        expect(validate_payload(ok, "synthesis", validator, "."), "valid synthesis")
+        # negative: judgmentState=pass 却 externally_validated（上限 numerically_reproduced）
+        bad = json.loads(json.dumps(ok))
+        bad["evidenceLevel"] = "externally_validated"
+        bad["judgmentState"] = "pass"
+        expect_fail(validate_payload(bad, "synthesis", validator, "."), "evidenceLevel exceeds judgmentState cap")
+        return "SID schema + 证据级/判定态门禁"
+    run("synthesis-incompleteness", check_synthesis)
+
+    # 13. reference-positive schema 集成 + current_level 枚举
+    def check_reference_positive() -> str:
+        ok = {
+            "registry": "ref-pos", "audit_date": "2026-11-27", "doctrine": "SID",
+            "cases": [{
+                "id": "RP-OK", "kind": "reference_positive", "title": "A Good Paper",
+                "doi": "10.1038/s41586-026-11205-z", "current_level": "machine_checked",
+                "evidence_structure": [{
+                    "criterion": "c", "what_they_did": "x",
+                    "why_it_matters": "y", "verified_from": "primary_api",
+                }],
+                "conflict_flags": [], "open_verification_items": [],
+                "non_goals": [], "provenance": {"type": "api"},
+            }],
+        }
+        expect(validate_payload(ok, "reference-positive", validator, "."), "valid ref-positive")
+        # negative: current_level 非法
+        bad = json.loads(json.dumps(ok))
+        bad["cases"][0]["current_level"] = "verified"
+        expect_fail(validate_payload(bad, "reference-positive", validator, "."), "current_level not in five-level scale")
+        # negative: 重复 id
+        bad = json.loads(json.dumps(ok))
+        bad["cases"].append(json.loads(json.dumps(bad["cases"][0])))
+        expect_fail(validate_payload(bad, "reference-positive", validator, "."), "duplicate case id")
+        return "reference-positive schema + current_level 枚举"
+    run("reference-positive", check_reference_positive)
+
+    # 14. model-claim schema 集成 + NOT_VERIFIED 缺口说明
+    def check_model_claim() -> str:
+        ok = {
+            "id": "m1", "product": "fixture-model",
+            "claims": [{"text": "fixture claim"}],
+            "anchors": [{
+                "kind": "url", "value": "https://example.com/fixture",
+                "verified": None,
+                "gapExplanation": "本轮未核验：网络不可达 + 锚点图谱尚未登记",
+            }],
+        }
+        expect(validate_payload(ok, "model-claim", validator, "."), "valid model-claim")
+        # negative: verified=null 没 gapExplanation
+        bad = json.loads(json.dumps(ok))
+        del bad["anchors"][0]["gapExplanation"]
+        expect_fail(validate_payload(bad, "model-claim", validator, "."), "NOT_VERIFIED without gap explanation")
+        return "model-claim schema + NOT_VERIFIED 缺口说明"
+    run("model-claim", check_model_claim)
+
+    # 15. detect_kind 自动识别新格式
+    def check_detect_new_kinds() -> str:
+        syn = {"id": "x", "claim": "y", "ontClass": "metric", "judgmentState": "pass",
+               "evidenceLevel": "executed", "synthetic": True}
+        assert detect_kind(syn) == "synthesis"
+        refp = {"registry": "x", "cases": [{"id": "RP-001"}],
+                "audit_date": "2026-11-27", "doctrine": "SID"}
+        assert detect_kind(refp) == "reference-positive"
+        mc = {"id": "m1", "product": "p", "claims": [{"text": "t"}]}
+        assert detect_kind(mc) == "model-claim"
+        return "three new kinds auto-detected"
+    run("detect_kind for new schemas", check_detect_new_kinds)
 
     print("== evidence-schema selftest ==")
     for line in lines:
