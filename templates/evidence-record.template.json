@@ -16,7 +16,8 @@
       "id": "C1",
       "text": "一条有边界的可检验主张",
       "status": "untested",
-      "evidenceRefs": []
+      "evidenceRefs": [],
+      "gapExplanation": "模板示例：这条 claim 还没跑过真实验证。要补的话：(1) 跑 <scripts/xxx.py --input=固定样本 --output=JSON> 得到可机器比对的 hash；(2) 向 <外部锚点 URL/DOI> 申请一次 API 调用拿到 primary 回执；(3) 人工复核 <某个专家/伦理委员会> 后把结果填回 evidenceRefs。阻断原因：本轮环境没有 API key + 外部锚点变更频率为每月一次，等下次审计周期 (#NEXT-001)。"
     }
   ],
   "scope": {
