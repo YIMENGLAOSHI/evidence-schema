@@ -1,0 +1,315 @@
+下面为你提供两部分可直接落地的技术设计与核心代码骨架，均严格对齐你仓库现有的离线确定性规范（`build_public_control_tables.py` 仅用标准库/`openpyxl`）与 `PREREGISTRATION.md` 的审计要求。
+
+## 一、`cmdstanpy` 动力学原型与 SBC 合成验证沙盒
+
+为了在没有受控患者队列前定量验证 $\beta = \delta_R / \delta_S$（耐药/敏感克隆死亡率比）与释放-清除参数 $(r_s, k)$ 的可识别边界，建议在 `models/` 下建立 **机制仿真器 $\to$ Stan 联合似然 $\to$ SBC 验证** 闭环。
+
+### 1. Stan 模型设计（`models/stan/ctdna_joint_kinetics.stan`）
+
+该模型将预注册中的 **双克隆动力学**、**左删失 `log-CDF`**、**配对 WBC 联合 CHIP 建模** 以及 **多模态（片段组学/甲基化）$TF$ 观测** 统一在同一个概率图模型中：
+
+```stan
+data {
+  int<lower=1> T;                  // 采样时间点数
+  array[T] real<lower=0> t;        // 采样时间（小时或天）
+  int<lower=1> J;                  // 追踪的体细胞变异位点数
+
+  // 血浆变异观测 (支持左删失)
+  array[J, T] int<lower=0> D_plasma;
+  array[J, T] int<lower=0> y_plasma;
+  array[J, T] int<lower=0, upper=1> is_censored; // 1 表示低于检出限被删失
+  array[J, T] int<lower=0> censor_thresh;        // 删失阈值对应的 reads 上界
+
+  // 配对 WBC 观测 (联合建模 CHIP，替代固定 1/9 降权)
+  array[J] int<lower=0> D_wbc;
+  array[J] int<lower=0> y_wbc;
+
+  // 来自 SEQC2 分层表的信息先验 (Beta 分布参数)
+  array[J] real<lower=0> alpha_tech;
+  array[J] real<lower=0> beta_tech;
+
+  // 多模态互补观测：片段组学/甲基化估算的 TF（可选缺失处理）
+  array[T] int<lower=0, upper=1> has_frag_tf;
+  array[T] real<lower=0, upper=1> tf_frag_obs;
+  array[T] real<lower=0> tf_frag_se;
+
+  // 克隆归属先验权重 (0=敏感克隆 S, 1=耐药克隆 R)
+  array[J] real<lower=0, upper=1> is_resistant_clone;
+}
+
+parameters {
+  // 克隆动力学参数 (示例：指数净增长阶段，可按需替换为释放-清除 ODE)
+  real<lower=0, upper=1> TF0_S;
+  real<lower=0, upper=1> TF0_R;
+  real r_S;                        // 敏感克隆净变化率
+  real r_R;                        // 耐药克隆净变化率
+  real<lower=0> delta_S;           // 敏感克隆凋亡脱落权重
+  real<lower=0> beta_RS;           // 核心估计目标: delta_R / delta_S
+
+  // 噪声与混杂潜变量
+  array[J] real<lower=0, upper=0.5> chip_vaf;
+  array[J] real<lower=0, upper=0.05> eps_tech;
+}
+
+transformed parameters {
+  array[T] real<lower=0, upper=1> TF_S;
+  array[T] real<lower=0, upper=1> TF_R;
+  array[T] real<lower=0, upper=1> TF_total;
+
+  for (ti in 1:T) {
+    real raw_S = TF0_S * exp(r_S * t[ti]);
+    real raw_R = TF0_R * exp(r_R * t[ti]);
+    // 死亡率加权脱落贡献
+    real shed_S = delta_S * raw_S;
+    real shed_R = (beta_RS * delta_S) * raw_R;
+    TF_total[ti] = fmin(0.99, shed_S + shed_R);
+    TF_S[ti] = shed_S;
+    TF_R[ti] = shed_R;
+  }
+}
+
+model {
+  // 弱信息先验
+  TF0_S ~ beta(1.5, 20);
+  TF0_R ~ beta(1.0, 50);
+  r_S ~ normal(-0.05, 0.1);
+  r_R ~ normal(0.05, 0.1);
+  delta_S ~ lognormal(0, 0.5);
+  beta_RS ~ lognormal(0, 0.75);
+
+  for (j in 1:J) {
+    // 注入 SEQC2 分层技术假阳性先验与稀疏 CHIP 先验
+    eps_tech[j] ~ beta(alpha_tech[j], beta_tech[j]);
+    chip_vaf[j] ~ beta(0.2, 20); // 多数位点非 CHIP，少数存在显著背景
+
+    // WBC 联合似然约束 CHIP
+    y_wbc[j] ~ binomial(D_wbc[j], chip_vaf[j] + eps_tech[j]);
+
+    for (ti in 1:T) {
+      real tf_clone = is_resistant_clone[j] * TF_R[ti] + (1.0 - is_resistant_clone[j]) * TF_S[ti];
+      // 二倍体杂合假设下的期望 VAF（后续可扩展拷贝数/倍性校正因子）
+      real p_obs = fmin(0.99, 0.5 * tf_clone + chip_vaf[j] + eps_tech[j]);
+
+      if (is_censored[j, ti] == 1) {
+        // 左删失 log-CDF
+        target += binomial_lcdf(censor_thresh[j, ti] | D_plasma[j, ti], p_obs);
+      } else {
+        y_plasma[j, ti] ~ binomial(D_plasma[j, ti], p_obs);
+      }
+    }
+  }
+
+  // 多模态片段组学/甲基化 TF 观测约束
+  for (ti in 1:T) {
+    if (has_frag_tf[ti] == 1) {
+      tf_frag_obs[ti] ~ normal(TF_total[ti], tf_frag_se[ti]);
+    }
+  }
+}
+```
+
+### 2. SBC（Simulation-Based Calibration）验证脚本（`methods/run_sbc_validation.py`）
+
+在进入真实患者数据前，用 SBC 检验不同采样窗口（如术后 `0/2/4/8h` 密集采样 vs. 常规间隔）下参数是否发生系统性偏差或不可识别（后验无收缩）：
+
+```python
+import numpy as np
+from cmdstanpy import CmdStanModel
+
+def simulate_from_prior(rng: np.random.Generator, T_grid: list[float], J: int = 12, depth: int = 3000):
+    """从先验抽样生成合成纵向观测，用于 SBC 校准。"""
+    true_params = {
+        "TF0_S": rng.beta(1.5, 20),
+        "TF0_R": rng.beta(1.0, 50),
+        "r_S": rng.normal(-0.05, 0.1),
+        "r_R": rng.normal(0.05, 0.1),
+        "delta_S": rng.lognormal(0, 0.5),
+        "beta_RS": rng.lognormal(0, 0.75),
+    }
+    alpha_tech = np.full(J, 1.5)
+    beta_tech = np.full(J, 1500.0)
+    eps_tech = rng.beta(alpha_tech, beta_tech)
+    chip_vaf = rng.beta(0.2, 20, size=J)
+    is_res = np.array([1.0 if j < J // 3 else 0.0 for j in range(J)])
+
+    T = len(T_grid)
+    D_plasma = np.full((J, T), depth, dtype=int)
+    y_plasma = np.zeros((J, T), dtype=int)
+    is_censored = np.zeros((J, T), dtype=int)
+    censor_thresh = np.full((J, T), 2, dtype=int) # 假设 <3 reads 触发删失
+
+    D_wbc = np.full(J, depth, dtype=int)
+    y_wbc = rng.binomial(D_wbc, np.clip(chip_vaf + eps_tech, 0, 0.99))
+
+    tf_total = np.zeros(T)
+    for ti, t_val in enumerate(T_grid):
+        shed_S = true_params["delta_S"] * true_params["TF0_S"] * np.exp(true_params["r_S"] * t_val)
+        shed_R = (true_params["beta_RS"] * true_params["delta_S"]) * true_params["TF0_R"] * np.exp(true_params["r_R"] * t_val)
+        tf_total[ti] = min(0.99, shed_S + shed_R)
+        for j in range(J):
+            tf_c = shed_R if is_res[j] == 1.0 else shed_S
+            p = min(0.99, 0.5 * tf_c + chip_vaf[j] + eps_tech[j])
+            reads = rng.binomial(depth, p)
+            if reads <= censor_thresh[j, ti]:
+                is_censored[j, ti] = 1
+                y_plasma[j, ti] = 0
+            else:
+                y_plasma[j, ti] = reads
+
+    stan_data = {
+        "T": T, "t": T_grid, "J": J,
+        "D_plasma": D_plasma.tolist(), "y_plasma": y_plasma.tolist(),
+        "is_censored": is_censored.tolist(), "censor_thresh": censor_thresh.tolist(),
+        "D_wbc": D_wbc.tolist(), "y_wbc": y_wbc.tolist(),
+        "alpha_tech": alpha_tech.tolist(), "beta_tech": beta_tech.tolist(),
+        "has_frag_tf": [1] * T,
+        "tf_frag_obs": np.clip(rng.normal(tf_total, 0.01), 0.0001, 0.99).tolist(),
+        "tf_frag_se": [0.01] * T,
+        "is_resistant_clone": is_res.tolist(),
+    }
+    return true_params, stan_data
+
+def run_sbc(stan_file: str, n_sims: int = 50, T_grid: list[float] = [0.0, 2.0, 4.0, 8.0, 24.0]):
+    model = CmdStanModel(stan_file=stan_file)
+    rng = np.random.default_rng(20261217)
+    ranks = {k: [] for k in ["beta_RS", "r_S", "r_R"]}
+    shrinkage = {k: [] for k in ["beta_RS", "r_S", "r_R"]}
+    prior_sd = {"beta_RS": 0.75, "r_S": 0.1, "r_R": 0.1} # log/linear 先验标准差近似
+
+    for _ in range(n_sims):
+        truth, data = simulate_from_prior(rng, T_grid)
+        fit = model.sample(data=data, chains=2, iter_warmup=500, iter_sampling=500, show_progress=False)
+        for p in ranks:
+            draws = fit.stan_variable(p)
+            ranks[p].append(int(np.sum(draws < truth[p])))
+            var_post = np.var(np.log(draws) if p == "beta_RS" else draws)
+            shrinkage[p].append(1.0 - var_post / (prior_sd[p] ** 2))
+
+    # 输出各参数平均后验收缩率与秩分布摘要（可直接写入 evidence_ledger）
+    for p in ranks:
+        print(f"{p}: mean_shrinkage={np.mean(shrinkage[p]):.3f}, rank_range=({min(ranks[p])}, {max(ranks[p])})")
+```
+
+> **落地建议**：将 `run_sbc` 的不同采样方案（如稀疏采样 vs. 密集采样）收缩率对比作为 Gate G1 的定量判定依据：若某条件下 `mean_shrinkage(beta_RS) < 0.3`，则直接触发识别性警告，禁止进入真实队列拟合。
+
+---
+
+## 二、升级 `build_public_control_tables.py`：基因组区域分层噪声先验
+
+当前脚本已经产出了“平台 × VAF 区间”的灵敏度表与经验 LOD 编码。为了在下游检测和建模中应对异质性基因组区域的**计算退化（computational degradation）**与假阳性漂移，需要从 SEQC2 阴性对照/非目标位点中提取**上下文分层的技术噪声 Beta 先验**。
+
+### 1. 分层策略与经验贝叶斯收缩
+
+在保留现有 6 张输出表完全不变的前提下，新增第 7 张衍生表 `data/processed/tech_noise_priors_by_context.csv`：
+* **分层键（Stratification Key）**：`(platform, gc_bin, repeat_context, mappability_bin)`
+  * `gc_bin`: `low_gc (<0.35)`、`mid_gc (0.35-0.55)`、`high_gc (>0.55)`
+  * `repeat_context`: `non_repeat` vs. `homopolymer_or_repeat`
+  * `mappability_bin`: `high_map` vs. `low_map`
+* **参考基因组隔离**：显式过滤或单独标记 `coord_build_mismatch == True` 的位点，绝不混入背景噪声估计。
+* **稀疏单元格处理（Beta 经验贝叶斯收缩）**：部分区域组合下的总测序深度或位点数较少，直接用 `FP / Total_Reads` 会产生零概率或极端方差。采用 **全局平台基准先验收缩**：
+  $$\alpha_{\text{post}} = \alpha_{\text{global}} + \sum \text{FP\_reads}, \quad \beta_{\text{post}} = \beta_{\text{global}} + \sum (\text{Total\_reads} - \text{FP\_reads})$$
+
+### 2. 增量代码实现（纯标准库，可直接合入 `methods/build_public_control_tables.py`）
+
+```python
+import csv
+import math
+from collections import defaultdict
+from pathlib import Path
+
+def classify_gc_bin(gc_content: float | None) -> str:
+    if gc_content is None:
+        return "unknown_gc"
+    if gc_content < 0.35:
+        return "low_gc"
+    if gc_content <= 0.55:
+        return "mid_gc"
+    return "high_gc"
+
+def wilson_ci(successes: int, trials: int, z: float = 1.959964) -> tuple[float, float]:
+    if trials == 0:
+        return (0.0, 1.0)
+    p = successes / trials
+    denom = 1.0 + (z ** 2) / trials
+    center = (p + (z ** 2) / (2.0 * trials)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + (z ** 2) / (4.0 * trials)) / trials)) / denom
+    return (max(0.0, center - half), min(1.0, center + half))
+
+def build_context_noise_priors(
+    negative_control_records: list[dict],
+    output_csv: Path,
+    prior_strength: float = 1000.0,
+) -> list[dict]:
+    """
+    基于阴性对照或 VAF=0 位点构建按基因组上下文分层的技术噪声 Beta 先验。
+    negative_control_records 期望字段:
+      platform, alt_reads, total_depth, gc_content, is_repeat, is_low_mappability, coord_mismatch
+    """
+    platform_totals = defaultdict(lambda: [0, 0])  # [fp_reads, total_depth]
+    stratum_totals = defaultdict(lambda: [0, 0, 0]) # [fp_reads, total_depth, n_loci]
+
+    for rec in negative_control_records:
+        if rec.get("coord_mismatch", False):
+            continue  # 严格隔离 hg19/hg38 错配记录，防止污染噪声基线
+
+        plat = rec["platform"]
+        fp = int(rec["alt_reads"])
+        dp = int(rec["total_depth"])
+        if dp <= 0:
+            continue
+
+        gc_bin = classify_gc_bin(rec.get("gc_content"))
+        rep_bin = "repeat" if rec.get("is_repeat", False) else "non_repeat"
+        map_bin = "low_map" if rec.get("is_low_mappability", False) else "high_map"
+
+        platform_totals[plat][0] += fp
+        platform_totals[plat][1] += dp
+
+        key = (plat, gc_bin, rep_bin, map_bin)
+        stratum_totals[key][0] += fp
+        stratum_totals[key][1] += dp
+        stratum_totals[key][2] += 1
+
+    rows = []
+    for (plat, gc_bin, rep_bin, map_bin), (fp_sum, dp_sum, n_loci) in sorted(stratum_totals.items()):
+        plat_fp, plat_dp = platform_totals[plat]
+        global_rate = (plat_fp / plat_dp) if plat_dp > 0 else 1e-4
+
+        # 经验贝叶斯收缩：将平台全局误报率作为伪计数先验
+        alpha_global = max(0.5, global_rate * prior_strength)
+        beta_global = max(1.0, (1.0 - global_rate) * prior_strength)
+
+        alpha_post = alpha_global + fp_sum
+        beta_post = beta_global + max(0, dp_sum - fp_sum)
+        post_mean = alpha_post / (alpha_post + beta_post)
+        ci_low, ci_high = wilson_ci(fp_sum, dp_sum)
+
+        rows.append({
+            "platform": plat,
+            "gc_bin": gc_bin,
+            "repeat_context": rep_bin,
+            "mappability_bin": map_bin,
+            "n_loci": n_loci,
+            "fp_reads": fp_sum,
+            "total_depth": dp_sum,
+            "raw_fp_rate": f"{(fp_sum / dp_sum):.6e}" if dp_sum > 0 else "NA",
+            "wilson_95_low": f"{ci_low:.6e}",
+            "wilson_95_high": f"{ci_high:.6e}",
+            "stan_alpha_tech": f"{alpha_post:.4f}",
+            "stan_beta_tech": f"{beta_post:.4f}",
+            "shrunk_noise_mean": f"{post_mean:.6e}",
+        })
+
+    output_csv.parent.mkdir(parents=True, exist_ok=True)
+    if rows:
+        with output_csv.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+    return rows
+```
+
+### 3. 两条主线的衔接方式
+
+1. **计量层输出**：在 `build_public_control_tables.py` 末尾调用 `build_context_noise_priors(...)`，生成 `tech_noise_priors_by_context.csv`。
+2. **建模层消费**：`run_sbc_validation.py` 与未来的真实数据预处理脚本只需按每个目标突变位点所属的 `(platform, gc_bin, repeat_context, mappability_bin)` 查表，直接把 `stan_alpha_tech` 和 `stan_beta_tech` 填入 Stan 输入字典的 `alpha_tech[j]` 与 `beta_tech[j]` 中，即可完成从 **SEQC2 物理计量 $\to$ 区域噪声先验 $\to$ 贝叶斯动力学后验** 的端到端闭环。
