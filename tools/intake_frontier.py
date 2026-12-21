@@ -270,7 +270,7 @@ def run_epmc(query, max_papers, outdir):
     srch = (base + "/search?query=" + urllib.parse.quote(query + ' AND (OPEN_ACCESS:Y AND SRC:PMC)')
             + "&format=json&pageSize=" + str(max_papers) + "&resultType=lite")
     try:
-        res = _get(srch)
+        res = _get(srch, timeout=30, tries=2)
     except Exception as e:  # noqa: BLE001
         print("  [epmc] search failed:", str(e)[:80])
         return stats, flags_all
