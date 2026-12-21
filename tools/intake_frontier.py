@@ -62,9 +62,17 @@ def _get(url, timeout=45, tries=4):
     raise RuntimeError(str(last)[:120])
 
 
-def _get_text(url, timeout=60):
-    req = urllib.request.Request(url, headers=UA)
-    return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "replace")
+def _get_text(url, timeout=20, tries=2):
+    # v0.5: 短超时 + 一次重试，避免网络抖动时逐篇卡 60s
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(2 + 3 * i)
+    raise RuntimeError(str(last)[:120])
 
 
 def _sha(s):
@@ -169,7 +177,7 @@ def run_openalex(queries, max_per_q, outdir):
     stats = {"works": 0, "with_abstract": 0, "extractable": 0, "checks_ok": 0,
              "flags": 0, "layer_b_only": 0, "layer_c": 0}
     flags_all = []
-    backlog = []  # v0.5: Layer B 主张 → RIA 挂账（judgment debt）行，专案候选从这里 SELECT
+    backlog = []  # v0.5: Layer B 主张 → RIA 挂账（judgment debt）行
     with open(ledger, "w", encoding="utf-8") as lh:
         for q in queries:
             # v0.4: cursor 翻页在 sustained 拉取时不稳定（meta.next_cursor 时有时无、
@@ -257,6 +265,7 @@ def run_epmc(query, max_papers, outdir):
     stats = {"papers": 0, "with_tables": 0, "tables": 0, "checks_ok": 0, "flags": 0, "layer_c": 0}
     flags_all = []
     backlog = []  # v0.5
+    consec = 0
     base = "https://www.ebi.ac.uk/europepmc/webservices/rest"
     srch = (base + "/search?query=" + urllib.parse.quote(query + ' AND (OPEN_ACCESS:Y AND SRC:PMC)')
             + "&format=json&pageSize=" + str(max_papers) + "&resultType=lite")
@@ -274,7 +283,12 @@ def run_epmc(query, max_papers, outdir):
             xml = _get_text("%s/%s/fullTextXML" % (base, pmcid))
         except Exception:  # noqa: BLE001
             stats["layer_c"] += 1
+            consec += 1
+            if consec >= 12:  # v0.5: 连续失败=通道级故障，弃本轮（done.json 之外可重跑该 query）
+                print("  [epmc] 12 consecutive fetch failures, aborting query")
+                break
             continue
+        consec = 0
         stats["papers"] += 1
         bh_n = count_b(xml[:400000])  # v0.5: 全文统计主张计数 → RIA 挂账
         doi0 = (art.get("doi") or pmcid).replace("https://doi.org/", "")
