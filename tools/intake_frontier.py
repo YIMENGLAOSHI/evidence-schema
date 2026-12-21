@@ -75,8 +75,14 @@ def check_pct(p, a, b):
     return b != 0 and abs(float(p) - 100.0 * a / b) <= 0.5 + 1e-9
 
 
-def check_ratio_ci(point, lo, hi, rel=0.06):
+def check_ratio_ci(point, lo, hi, rel=0.25):
+    # v0.3（首批 3 红旗人工复核后校准）：
+    #  1) 算术中点已贴合点估计 → 这是差值/算术 CI，比值判据不适用，直接放行；
+    #  2) 小事件数精确 CI 天然不对称，几何容差从 6% 放宽到 25%。
     if lo <= 0 or hi <= 0 or point <= 0:
+        return True
+    arith = (lo + hi) / 2.0
+    if abs(arith - point) / point <= 0.02:
         return True
     return abs(math.sqrt(lo * hi) - point) / point <= rel
 
@@ -128,7 +134,7 @@ def scan_text(text, wid, doi, out, where="abstract"):
             emit("ratio-ci", m.group(0), "点估计不在区间内")
         elif not check_ratio_ci(pt, lo, hi):
             flags += 1
-            emit("ratio-ci", m.group(0), "CI 几何中点与点估计差>6%")
+            emit("ratio-ci", m.group(0), "CI 双中点（算术/几何）均偏离点估计>25%")
         else:
             ok += 1
     return flags, ok
@@ -268,12 +274,14 @@ def cmd_selftest():
     assert check_pct("44", 2, 5) is False
     assert check_ratio_ci(6.0, 3.0, 12.0) is True
     assert check_ratio_ci(4.0, 3.0, 12.0) is False
+    assert check_ratio_ci(15.3, 4.7, 26.0) is True   # 算术对称→差值CI，放行
+    assert check_ratio_ci(0.04, 0.01, 0.24) is True   # 精确CI不对称，25%容差内放行
     assert check_rowsum([20, 30], 50) and not check_rowsum([20, 30], 55)
     out = []
     t = "OR 6.00 (95% CI 3.00-12.00), and OR 4.00 (3.00-12.00)"
     f, ok = scan_text(t, "t1", "doi:t", out)
     assert (f, ok) == (1, 1), (f, ok)
-    print("selftest: 10/10 PASS")
+    print("selftest: 12/12 PASS")
     return 0
 
 
