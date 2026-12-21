@@ -69,6 +69,8 @@
 
 | ⑨ | 证明内核层 (PKI) 规范 **（提案，Proposal/Suspended）** | 说明 [`docs/40-pki-layer.md`](docs/40-pki-layer.md) · 实现锚点 [`proof-kernel-m0@d77ff1f`](https://github.com/YIMENGLAOSHI/proof-kernel-m0) |
 
+| ⑩ | 归属登记表 (recognition-registry) + 校验器 | [`schemas/recognition-registry.schema.json`](schemas/recognition-registry.schema.json) · 校验 [`tools/recognition_check.py`](tools/recognition_check.py) · 规范 [`docs/41`](docs/41-sid-doctrine-v1.2-proposal.md) |
+
 
 
 示例证据文件：[`examples/`](examples/)（2 份 `*.evidence.json`，均为 `synthetic: true` 的格式夹具；另有 1 份快照示例）。
