@@ -25,19 +25,28 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
-UA = {"User-Agent": "Mozilla/5.0 (intake-frontier/0.2; mailto:286619465+YIMENGLAOSHI@users.noreply.github.com)"}
+# v0.4: mailto 中的 + 按 RFC 百分号编码，避免被解析为空格/触发 abuse-prevention 401
+UA = {"User-Agent": "Mozilla/5.0 (intake-frontier/0.4; mailto:286619465%2BYIMENGLAOSHI@users.noreply.github.com)"}
 R4 = "flag is a triage request, not a verdict of misconduct"
 
 
-def _get(url, timeout=45, tries=3):
+def _get(url, timeout=45, tries=4):
+    # v0.4: 429/401/5xx 是节流信号，长退避（20s 起）；其余错误短退避。
     last = None
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers=UA)
             return json.loads(urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8"))
+        except urllib.error.HTTPError as e:  # noqa: PERF203
+            last = e
+            if e.code in (401, 429, 500, 502, 503, 504):
+                time.sleep(20 + 20 * i)
+            else:
+                time.sleep(3 + 4 * i)
         except Exception as e:  # noqa: BLE001
             last = e
             time.sleep(3 + 4 * i)
@@ -153,23 +162,32 @@ def run_openalex(queries, max_per_q, outdir):
     flags_all = []
     with open(ledger, "w", encoding="utf-8") as lh:
         for q in queries:
-            cursor, got = "*", 0
-            while cursor and got < max_per_q:
+            # v0.4: cursor 翻页在 sustained 拉取时不稳定（meta.next_cursor 时有时无、
+            # 偶发 401），改为 page 翻页（官方支持至 10k）+ DOI 去重。
+            page, got, seen = 1, 0, set()
+            while got < max_per_q:
                 url = ("https://api.openalex.org/works?filter=from_publication_date:2026-06-01,type:article"
-                       "&search=" + urllib.parse.quote(q) + "&per-page=200&cursor=" + urllib.parse.quote(cursor)
-                       + "&select=doi,id,title,abstract_inverted_index")
+                       "&search=" + urllib.parse.quote(q) + "&per-page=200&page=" + str(page)
+                       + "&select=doi,id,title,abstract_inverted_index"
+                       + "&mailto=286619465%2BYIMENGLAOSHI%40users.noreply.github.com")
                 try:
                     j = _get(url)
                 except Exception as e:  # noqa: BLE001
                     print("  [net] stop page:", str(e)[:70])
                     break
+                time.sleep(2.5)  # v0.4: 页间限速，避开 sustained-burst 401
+                if not j.get("results"):
+                    break
                 for w in j.get("results", []):
                     if got >= max_per_q:
                         break
+                    doi = (w.get("doi") or "").replace("https://doi.org/", "")
+                    if doi and doi in seen:  # v0.4: page 翻页偶发跨页重复
+                        continue
+                    seen.add(doi)
                     got += 1
                     stats["works"] += 1
                     ab = abstract_from_inv(w.get("abstract_inverted_index"))
-                    doi = (w.get("doi") or "").replace("https://doi.org/", "")
                     wid = _sha((doi or w.get("id", "")) + (w.get("title") or ""))[:12]
                     if not ab:
                         stats["layer_c"] += 1
@@ -191,7 +209,9 @@ def run_openalex(queries, max_per_q, outdir):
                         r["record_sha256"] = _sha(json.dumps(w, sort_keys=True))
                         lh.write(json.dumps(r, ensure_ascii=False) + "\n")
                     flags_all.extend(rows)
-                cursor = j.get("meta", {}).get("next_cursor")
+                if len(j.get("results", [])) < 200:
+                    break
+                page += 1
                 print("  [%s] works=%d flags=%d extractable=%d" % (q[:24], stats["works"], stats["flags"], stats["extractable"]))
     return stats, flags_all
 
