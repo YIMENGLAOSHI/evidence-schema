@@ -2,7 +2,7 @@
 
 **Research Integrity Assessment (RIA): A Unified Falsifiable Audit Framework for Scientific & Medical Claims**
 
-版本 **v1.0** ｜ 日期 2026-12-06 ｜ 作者 乔瀚 (yimeng2026)；方法学与实现 QwenWork
+版本 **v1.1** ｜ 日期 2026-12-21 ｜ 作者 乔瀚 (yimeng2026)；方法学与实现 QwenWork
 许可证 Apache-2.0（本框架代码/文档）；第三方模型/产品按各自许可证署名引用
 状态 **Under Suspicion**（每条结论自带被推翻条件）
 
@@ -26,6 +26,7 @@ RIA 不训练模型、不冒充新发现，而是占住科研/医疗赛道真正
 |---|---|---|
 | **CTIA** 临床试验层 | 撤稿/正常 RCT（n=778, 11 刊） | sylva-ctia |
 | **SFRA** 统计法证层 | GRIM/statcheck 确定性法证有无判别力 | sylva-sfra |
+| **INTAKE** 第 0 层（前沿分诊） | 活体文献流水线：OpenAlex 摘要 + Europe PMC 全文表，三层分诊 A/B/C，红旗带 record_sha256 回执 | evidence-schema `tools/intake_frontier.py`（PR #63） |
 | **MCIA** 营销主张/器械层 | 高值医疗技术"宣称"（5 例） | evidence-schema |
 | **VCIA** 虚拟细胞层 | 扰动响应基础模型（CellGemma 等） | flora-vcell-audit |
 | **FLORA** 引擎生死点 | 语言先验约束能否引导真折叠引擎（Boltz-2 A/B） | FLORA(archived) |
@@ -54,6 +55,7 @@ RIA 不训练模型、不冒充新发现，而是占住科研/医疗赛道真正
 |---|---|---|---|
 | CTIA | 期刊内分层**弱判别**(AUC 0.672,p=0.0003)；全文 CARMA flag **无判别力** | machine_checked | 第二独立评审 |
 | SFRA | **KILL=FAIL**：GRIM 是 ~84–90% 精确率**红旗生成器，非撤稿判别器** | machine_checked+人工 | 真 inter-rater κ |
+| **INTAKE** | 第 0 层分诊：摘要层可判定面 ~1.1%（15/1309），EPMC 全文表为主攻面；首批 3 红旗**人工复核 3/3 为工具伪因**（精确率 0/3）→ v0.3 校准（算术对称豁免+几何容差 6→25%）→ 复跑 0 红旗。证明"红旗=待收讫请求"纪律落地，非指控器 | machine_checked | 大样本（≥1600）真实精确率、第二评审 κ |
 | MCIA | **4 OVERCLAIM + 1 NOT_APPROVED/FABRICATED**（NK 回输产品未获批） | externally_validated | 逐队列分母/原文核对 |
 | VCIA | **SURVIVES_WITH_FRAGILE**：32/32 点估超基线、24/32 稳健；超基线≠超同行(13/19) | machine_checked | 逐细胞重跑 + ± 语义 |
 | **VEA** | 榜首=最优 **OVERCLAIM**；『90%准确』可临床判定 **OVERCLAIM_BASE_RATE**；官方临床 AUC **退化(BENCHMARK_LIMITATION)** | machine_checked | 置换零 MC + 错义特异基率 |
@@ -75,6 +77,7 @@ RIA 不训练模型、不冒充新发现，而是占住科研/医疗赛道真正
 ## 9 复现指针
 - registry 脊柱：`github.com/yimeng2026/evidence-schema`（MCIA 5 claims + docs 16–21）
 - 平台/法证：`sylva-ctia`（含 `modules/mcia.py`）、`sylva-sfra`（含跨层互证）
+- 第 0 层分诊：`evidence-schema` `tools/intake_frontier.py`（PR #63，selftest 12/12）+ `docs/intake-triage-protocol.md`（红旗四问终审/路由/配额）
 - 细胞：`flora-vcell-audit`（`vcell_killtest.py` selftest 8/8）
 - 变异效应：`github.com/yimeng2026/sylva-vea`（`vea_audit.py` / `clinvar_ppv2.py`）
 - 引擎判据：`FLORA/analysis/falsify.py`（selftest：真效应 PASS / 引擎 null FAIL / 单种子拦截）
@@ -87,5 +90,7 @@ RIA 不训练模型、不冒充新发现，而是占住科研/医疗赛道真正
 本总纲是**方法统一**，不是把各层结论互借（"共享一个词 ≠ 同一件事"）；跨域迁移的是判据与封顶规则，非结论。全部裁决 Under Suspicion，欢迎被一手证据/独立复现推翻。
 
 > 更新（2026-12-07）：SVA 已发布 v1.1（version DOI 10.5281/zenodo.24942434，concept 10.5281/zenodo.24940147 不变），新增现审 #5 SPiP 大基准；VEA 已发布 v1.4（version DOI 10.5281/zenodo.24942211，concept 24921972 不变），其 related_identifiers 现反向关联 SVA concept。
+
+> INTAKE 第 0 层（2026-12-21，v1.1 新增）：定位是 RIA 内核的**量产化**——"写不出必然失败句不进 Metric 档；证据不跳级"由分诊层在活体文献上持续执行。与 SFRA 的关系：SFRA 一次性审计判"GRIM 是 84–90% 精确率红旗生成器"，INTAKE 是让其常年运行并持续校准精确率的流水线；首批复核闭环（3/3 伪因→夹具化）是该判决的第一格新数据。挂账通道：`layer_b_backlog.jsonl` → RIA 专案候选清单；红旗终审模板 = 核心四硬规则（见 `docs/intake-triage-protocol.md`）。本层自身 Under Suspicion：真实精确率待大样本、外部收讫为零。
 
 > VCIA 层进展（2026-12-08，含 n=20 复核）：CellGemma 计算路径已在 Kaggle T4×2 端到端跑通（PIPELINE_OK）。G1 基因特异性匹配零检验**最终裁决为 `G1 KILL(null)`**（n=20，有效对 20/20：Δ=-0.0303，95%CI [-0.0842, **+0.0084**]，置换单侧 p=0.2486；离散指标 2/20 vs 0/20，Fisher p=0.2436）。**此前 n=6 的「初步 PASS」予以撤回**：其为高丰度靶点存活于 token 截断的有利子集假象。同时记录度量缺陷：`max_new_tokens=512` 使 **17/20（85%）靶点对的 C1≡C2 数值全等**（`n_down` 20/20 恒为 128），故本轮读法为「配置度量下无基因特异性证据」，而非「特异性被证伪」；已预注册 G1b（`max_new_tokens≥2048` 或改用清单内秩，并规定信息对 <80% 只能判 INSUFFICIENT）。判据、翻案条件与成本/排队标定见 docs/32。
