@@ -1,3 +1,10 @@
+## [Unreleased] — PKI 提案（仅规范文本）
+
+### Added
+
+- `docs/40-pki-layer.md`：证明内核层（PKI）规范提案——确定性判据的形式裁决层，判据 PKI-1…5（内核裁决/公理逐定理登记/阴性对照/提议者≠裁判者/双格式交付）、证据阶梯映射（`pki_checked/pki_verified`，天花板 `numerically_reproduced`）、失效码 `PKI-F1…F5`（含三方 F 码消歧）、在册判例锚点 `proof-kernel-m0@d77ff1f`。状态 **Proposal/Suspended**（依 SID §6 自指规矩）；不建 schema、不改校验器。
+- README 交付物表新增 ⑨（标注提案态）。
+
 ## v1.x 2026-12-12 — model-claims 判据组（模型主张审计）
 - registry/model-claims.json：三条 Tier-1 判据（RIA-J-BENCHLEAK / RIA-J-HEADLINE / RIA-J-LICENSE），触发案例为 Sage-Med-Preview / DAMO RADAR / VCC 2026（一手来源核实）
 - schemas/model-claim.schema.json + tools/model_claims_check.py（零依赖，selftest 锚点回归）
