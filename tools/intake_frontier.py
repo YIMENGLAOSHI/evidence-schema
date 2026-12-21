@@ -11,7 +11,7 @@ Layer C（不可判定）：仅登记元数据。
 纪律：红旗=待收讫的核查请求，不是造假判定；level 封顶 machine_checked。
 
 用法::
-    python tools/intake_frontier.py selftest
+    python tools/intake_frontier.py selftest  # v0.5
     python tools/intake_frontier.py run --queries q.txt --max 400 --out intake/
     python tools/intake_frontier.py epmc --query "circulating tumor DNA" --max 60 --out intake/
 """
@@ -30,12 +30,14 @@ import urllib.parse
 import urllib.request
 
 # v0.4: mailto 中的 + 按 RFC 百分号编码，避免被解析为空格/触发 abuse-prevention 401
-UA = {"User-Agent": "Mozilla/5.0 (intake-frontier/0.4; mailto:286619465%2BYIMENGLAOSHI@users.noreply.github.com)"}
+UA = {"User-Agent": "Mozilla/5.0 (intake-frontier/0.5; mailto:286619465%2BYIMENGLAOSHI@users.noreply.github.com)"}
 R4 = "flag is a triage request, not a verdict of misconduct"
 
 
 def _get(url, timeout=45, tries=4):
     # v0.4: 429/401/5xx 是节流信号，长退避（20s 起）；其余错误短退避。
+    # v0.5: 403 单独抛出——OpenAlex 把本机 IP 打进持续限流时靠 sleep 无解，
+    #        调用方应据此触发全局冷却/切换数据源，而不是原地重试烧时间。
     last = None
     for i in range(tries):
         try:
@@ -43,8 +45,15 @@ def _get(url, timeout=45, tries=4):
             return json.loads(urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8"))
         except urllib.error.HTTPError as e:  # noqa: PERF203
             last = e
+            if e.code == 403:
+                raise  # 硬限流：交调用方决策
             if e.code in (401, 429, 500, 502, 503, 504):
-                time.sleep(20 + 20 * i)
+                ra = e.headers.get("Retry-After") if e.headers else None
+                try:
+                    wait = int(ra) if ra else 20 + 20 * i
+                except ValueError:
+                    wait = 20 + 20 * i
+                time.sleep(min(wait, 120) + 0.0)
             else:
                 time.sleep(3 + 4 * i)
         except Exception as e:  # noqa: BLE001
@@ -160,18 +169,27 @@ def run_openalex(queries, max_per_q, outdir):
     stats = {"works": 0, "with_abstract": 0, "extractable": 0, "checks_ok": 0,
              "flags": 0, "layer_b_only": 0, "layer_c": 0}
     flags_all = []
+    backlog = []  # v0.5: Layer B 主张 → RIA 挂账（judgment debt）行，专案候选从这里 SELECT
     with open(ledger, "w", encoding="utf-8") as lh:
         for q in queries:
             # v0.4: cursor 翻页在 sustained 拉取时不稳定（meta.next_cursor 时有时无、
             # 偶发 401），改为 page 翻页（官方支持至 10k）+ DOI 去重。
             page, got, seen = 1, 0, set()
-            while got < max_per_q:
+            blocked = False  # v0.5: 403 = IP 级限流，别在其余 query 上原地烧退避
+            while got < max_per_q and not blocked:
                 url = ("https://api.openalex.org/works?filter=from_publication_date:2026-06-01,type:article"
                        "&search=" + urllib.parse.quote(q) + "&per-page=200&page=" + str(page)
                        + "&select=doi,id,title,abstract_inverted_index"
                        + "&mailto=286619465%2BYIMENGLAOSHI%40users.noreply.github.com")
                 try:
                     j = _get(url)
+                except urllib.error.HTTPError as e:  # noqa: BLE001
+                    if e.code == 403:
+                        print("  [net] IP blocked (403), aborting stage")
+                        blocked = True
+                        break
+                    print("  [net] stop page:", str(e)[:70])
+                    break
                 except Exception as e:  # noqa: BLE001
                     print("  [net] stop page:", str(e)[:70])
                     break
@@ -200,6 +218,10 @@ def run_openalex(queries, max_per_q, outdir):
                         stats["extractable"] += 1
                     elif bh:
                         stats["layer_b_only"] += 1
+                        backlog.append({"doi": doi, "work": wid, "b_claims": bh,
+                                        "where": "abstract", "query": q,
+                                        "level": "machine_checked", "r4_disclaimer": R4,
+                                        "record_sha256": _sha(json.dumps(w, sort_keys=True))})
                     else:
                         stats["layer_c"] += 1
                     stats["flags"] += f
@@ -213,6 +235,9 @@ def run_openalex(queries, max_per_q, outdir):
                     break
                 page += 1
                 print("  [%s] works=%d flags=%d extractable=%d" % (q[:24], stats["works"], stats["flags"], stats["extractable"]))
+    with open(os.path.join(outdir, "layer_b_backlog.jsonl"), "w", encoding="utf-8") as bh_f:
+        for r in backlog:
+            bh_f.write(json.dumps(r, ensure_ascii=False) + "\n")
     return stats, flags_all
 
 
@@ -231,6 +256,7 @@ def run_epmc(query, max_papers, outdir):
     os.makedirs(outdir, exist_ok=True)
     stats = {"papers": 0, "with_tables": 0, "tables": 0, "checks_ok": 0, "flags": 0, "layer_c": 0}
     flags_all = []
+    backlog = []  # v0.5
     base = "https://www.ebi.ac.uk/europepmc/webservices/rest"
     srch = (base + "/search?query=" + urllib.parse.quote(query + ' AND (OPEN_ACCESS:Y AND SRC:PMC)')
             + "&format=json&pageSize=" + str(max_papers) + "&resultType=lite")
@@ -250,6 +276,13 @@ def run_epmc(query, max_papers, outdir):
             stats["layer_c"] += 1
             continue
         stats["papers"] += 1
+        bh_n = count_b(xml[:400000])  # v0.5: 全文统计主张计数 → RIA 挂账
+        doi0 = (art.get("doi") or pmcid).replace("https://doi.org/", "")
+        if bh_n:
+            backlog.append({"doi": doi0, "work": _sha(pmcid)[:12], "b_claims": bh_n,
+                            "where": "fulltext", "query": query,
+                            "level": "machine_checked", "r4_disclaimer": R4,
+                            "record_sha256": _sha(xml[:400000])})
         tables = re.findall(r"<table-wrap[^>]*>.*?</table-wrap>", xml, re.S)
         if not tables:
             continue
@@ -282,6 +315,10 @@ def run_epmc(query, max_papers, outdir):
             stats["checks_ok"] += ok
         if stats["papers"] % 10 == 0:
             print("  [epmc] papers=%d tables=%d flags=%d" % (stats["papers"], stats["tables"], stats["flags"]))
+    bpath = os.path.join(outdir, "layer_b_backlog.jsonl")
+    with open(bpath, "a" if os.path.exists(bpath) else "w", encoding="utf-8") as bh_f:
+        for r in backlog:
+            bh_f.write(json.dumps(r, ensure_ascii=False) + "\n")
     return stats, flags_all
 
 
