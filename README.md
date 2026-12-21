@@ -330,3 +330,4 @@ CI 的「Anchor mirror sync check」步骤保证：若权威图谱已变而镜�
 | [ria-lint](https://github.com/yimeng2026/ria-lint) · [DOI 10.5281/zenodo.25180762](https://doi.org/10.5281/zenodo.25180762) | L0 锚点图谱的只读 pip 查询工具 + 判据 lint（CLI + API） |
 
 **完整目录**：[garden-index](https://github.com/yimeng2026/garden-index)
+| ⑪ | 前沿文献分诊管道 (intake) | [	ools/intake_frontier.py](tools/intake_frontier.py) · 规范 [docs/41](docs/41-sid-doctrine-v1.2-proposal.md) |

@@ -7,6 +7,13 @@
 - `registry/incompleteness-breakpoints.json`：归属三行 BP-AT-lyear-archetype / BP-AT-r4-ceiling / BP-AT-self-rows（含 F9 自指行，Suspended）。
 - README 交付物表新增 ⑩（recognition registry，配套 conformance-kit deed-quota PR）。
 
+## [Unreleased] — 前沿文献分诊管道（intake）
+
+### Added
+
+- `tools/intake_frontier.py`：零依赖三层分诊管道（A 可判定→机器裁 GRIM/百分比算术/比值 CI 几何中点/点估计∈CI/表格行合计；B 统计主张→RIA 挂账；C 不可判定→仅登记）。数据源 OpenAlex（CC0）+ Europe PMC OA 全文表。selftest 10/10；红旗 level 封顶 machine_checked，r4_disclaimer 逐字常量。
+- 首批实测（batch1）：OpenAlex 800 篇，摘要层可抽取率 ~1%、0 红旗——证实可判定内容主要在全文表格，非摘要；据此 EPMC 全文模式为主战场。
+
 ## [Unreleased] — PKI 提案（仅规范文本）
 
 ### Added
