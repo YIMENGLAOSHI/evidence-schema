@@ -67,6 +67,8 @@
 
 | ⑧ | 合成不完备学说 (SID) 判定/证书规范 | [`schemas/synthesis-incompleteness.schema.json`](schemas/synthesis-incompleteness.schema.json) · 说明 [`docs/09-synthesis-incompleteness.md`](docs/09-synthesis-incompleteness.md) · 门禁 [`tools/synthesis_check.py`](tools/synthesis_check.py) |
 
+| ⑨ | 证明内核层 (PKI) 规范 **（提案，Proposal/Suspended）** | 说明 [`docs/40-pki-layer.md`](docs/40-pki-layer.md) · 实现锚点 [`proof-kernel-m0@d77ff1f`](https://github.com/YIMENGLAOSHI/proof-kernel-m0) |
+
 
 
 示例证据文件：[`examples/`](examples/)（2 份 `*.evidence.json`，均为 `synthetic: true` 的格式夹具；另有 1 份快照示例）。
