@@ -7,11 +7,23 @@
 - `registry/incompleteness-breakpoints.json`：归属三行 BP-AT-lyear-archetype / BP-AT-r4-ceiling / BP-AT-self-rows（含 F9 自指行，Suspended）。
 - README 交付物表新增 ⑩（recognition registry，配套 conformance-kit deed-quota PR）。
 
+## [Unreleased] — intake v0.5
+
+### Added
+
+- Layer B `judgment_debt`：`layer_b_backlog.jsonl`（b_claims 计数 + record_sha256），作为 RIA 专案候选清单，按主张密度降序消费。
+- `docs/intake-triage-protocol.md`：红旗四问终审模板（对齐 RIA 核心四硬规则）、处置路由（TOOL_ARTIFACT 必入 selftest 夹具 / KILL 移交对应 RIA 层）、周配额与 ledger 不可变式。
+
+### Fixed
+
+- OpenAlex 持续拉取触发 IP 级 403（实跑观测）：`_get` 对 403 直接抛出，`run_openalex` 见 403 熔断整段而非原地退避烧时间；配 done.json 断点续跑。EPMC 全文层升为主攻入口。
+- `run_epmc` v0.5 backlog 写盘位置修复（此前误入 early-return 分支）。
+
 ## [Unreleased] — 前沿文献分诊管道（intake）
 
 ### Added
 
-- `tools/intake_frontier.py`：零依赖三层分诊管道（A 可判定→机器裁 GRIM/百分比算术/比值 CI 几何中点/点估计∈CI/表格行合计；B 统计主张→RIA 挂账；C 不可判定→仅登记）。数据源 OpenAlex（CC0）+ Europe PMC OA 全文表。selftest 10/10；红旗 level 封顶 machine_checked，r4_disclaimer 逐字常量。
+- `tools/intake_frontier.py`：零依赖三层分诊管道（A 可判定→机器裁 GRIM/百分比算术/比值 CI 几何中点/点估计∈CI/表格行合计；B 统计主张→RIA 挂账；C 不可判定→仅登记）。数据源 OpenAlex（CC0）+ Europe PMC OA 全文表。selftest 10/10（现 12/12，见 v0.5 上方条目）；红旗 level 封顶 machine_checked，r4_disclaimer 逐字常量。
 - 首批实测（batch1）：OpenAlex 800 篇，摘要层可抽取率 ~1%、0 红旗——证实可判定内容主要在全文表格，非摘要；据此 EPMC 全文模式为主战场。
 
 ## [Unreleased] — PKI 提案（仅规范文本）
