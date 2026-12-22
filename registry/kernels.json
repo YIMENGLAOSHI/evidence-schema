@@ -1,0 +1,117 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "MEL kernel registry (docs/43 dispatch table, machine-readable)",
+  "updated": "2026-12-22",
+  "ceilingInvariant": "No combination of kernel verdicts may exceed machine_checked; externally_validated requires an out-of-language anchor (SID Prop.1 / Rec.tb_aggregation).",
+  "kernels": [
+    {
+      "kernel_id": "lean-core",
+      "family": "structural",
+      "sorts": ["algebraic", "combinatorial", "graph"],
+      "impl": "proof-kernel-m0 (Lean 4.37.1, pure core)",
+      "receipt": ["theoremId", "commitSha", "axioms"],
+      "status": "operational",
+      "decision": "adopt",
+      "notes": "120+ theorems, axiom-free prints at db3acd5; certificates declarative"
+    },
+    {
+      "kernel_id": "smt-bounded",
+      "family": "bounded",
+      "sorts": ["any/decidable-fragment", "counterexample-search"],
+      "impl": "Z3 via pip (pre-screen pattern already in proof-kernel-m0/tools/check.py)",
+      "receipt": ["solver", "version", "bound", "model_or_unknown"],
+      "status": "operational",
+      "decision": "adopt",
+      "notes": "bounded only; UNKNOWN is a first-class verdict, never silence"
+    },
+    {
+      "kernel_id": "floatspec-num",
+      "family": "numeric-fp",
+      "sorts": ["numeric-fp"],
+      "impl": "Beneficial-AI-Foundation/FloatSpec (Lean 4 port of Flocq, v0.7.0, no sorry; needs Mathlib)",
+      "receipt": ["theoremId", "toolchainPin", "mathlibPin", "axioms"],
+      "status": "available",
+      "decision": "adopt",
+      "verified": "2026-12 web check: repo active, Lean v4.29.0 pin, VCFloat error-bound layer",
+      "notes": "same-language kernel as lean-core -> cheapest new edge; note Mathlib axiom footprint differs from pure core - axioms field mandatory"
+    },
+    {
+      "kernel_id": "rocq-interval",
+      "family": "numeric-fp",
+      "sorts": ["numeric-fp"],
+      "impl": "Rocq Platform 9.x: Flocq 4 + Gappa + CoqInterval",
+      "status": "available",
+      "decision": "evaluate",
+      "verified": "2026-12: Rocq Platform 9.0/9.1 picks (Aug 2025)",
+      "notes": "second-language redundancy for numeric verdicts (cross-check, not translation)"
+    },
+    {
+      "kernel_id": "keymaerax-hybrid",
+      "family": "hybrid-safety",
+      "sorts": ["hybrid-safety", "control-envelope"],
+      "impl": "KeYmaera X via Docker REST (PyPI keymaerax wrapper, ~2min JVM startup)",
+      "receipt": ["archiveEntry", "proved", "steps", "tactic"],
+      "status": "available",
+      "decision": "adopt",
+      "verified": "2026-12: SEFM'26 Autoware verification; TUM zonotope->proof-certificate pipeline (numerical backend emits compact witness, dL kernel validates)",
+      "notes": "the balance-of-evidence pattern already published; adopt witness-offloading design"
+    },
+    {
+      "kernel_id": "storm-prob",
+      "family": "stochastic",
+      "sorts": ["stochastic"],
+      "impl": "Storm (CTMC/MDP/POMDP probabilistic model checking)",
+      "receipt": ["model", "property", "exact_or_bounds", "method"],
+      "status": "available",
+      "decision": "adopt",
+      "notes": "direct fit for RIA epidemiology sims: upgrades 'simulated 0.29' to 'proven <= 0.3 @t'"
+    },
+    {
+      "kernel_id": "tla-process",
+      "family": "concurrent-process",
+      "sorts": ["protocol", "scheduling"],
+      "impl": "TLA+ (TLC/Apalache)",
+      "status": "available",
+      "decision": "adopt",
+      "notes": "first targets: device_adapter job state machine, MRTR approval protocol, MEL receipts lattice"
+    },
+    {
+      "kernel_id": "dafny-code",
+      "family": "code",
+      "sorts": ["code"],
+      "impl": "Dafny (compiles to C#/Go/JS/Python)",
+      "status": "available",
+      "decision": "adopt",
+      "notes": "pilot: port roundtrip.py volume-diff and ir_import reconciliation as verified functions"
+    },
+    {
+      "kernel_id": "symbiyosys-rtl",
+      "family": "hardware",
+      "sorts": ["rtl"],
+      "impl": "SymbiYosys (Yosys-based formal for Verilog)",
+      "status": "available",
+      "decision": "adopt-when-needed",
+      "notes": "garden-enclosure / firmware path"
+    },
+    {
+      "kernel_id": "dedukti-interop",
+      "family": "interop",
+      "sorts": ["*"],
+      "impl": "Dedukti / LF Framework",
+      "status": "watch",
+      "decision": "defer",
+      "notes": "MEL-0 deliberately uses parallel receipts, NOT proof translation; revisit only if cross-kernel lemma sharing shows demand"
+    }
+  ],
+  "dispatchDefaults": {
+    "required_kernels_per_sort": {
+      "numeric-fp": ["floatspec-num"],
+      "hybrid-safety": ["keymaerax-hybrid"],
+      "stochastic": ["storm-prob"],
+      "protocol": ["tla-process"]
+    },
+    "conflictPolicy": "SUSPENDED + judgment-debt row (no majority voting; tb_aggregation)",
+    "absencePolicy": "NOT_VERIFIED row, never silent skip",
+    "budgetRequired": true
+  }
+}

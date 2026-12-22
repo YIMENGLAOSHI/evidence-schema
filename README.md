@@ -332,3 +332,4 @@ CI 的「Anchor mirror sync check」步骤保证：若权威图谱已变而镜�
 **完整目录**：[garden-index](https://github.com/yimeng2026/garden-index)
 | ⑪ | 前沿文献分诊管道 (intake) | [`tools/intake_frontier.py`](tools/intake_frontier.py) · 规范 [docs/41](docs/41-sid-doctrine-v1.2-proposal.md) · 复核协议 [docs/intake-triage-protocol.md](docs/intake-triage-protocol.md) |
 | ⑫ | 内核派生谱系 + 公开攻击面 | [docs/42-derivation.md](docs/42-derivation.md) · 数据面 [registry/derivation-map.json](registry/derivation-map.json) · [CHALLENGE.md](CHALLENGE.md) |
+| ⑬ | 衡证据多内核语言 MEL-0 + 内核盘点 | [docs/43-mel-multikernel-language.md](docs/43-mel-multikernel-language.md) · [docs/44-kernel-survey.md](docs/44-kernel-survey.md) · 数据面 [registry/kernels.json](registry/kernels.json) |

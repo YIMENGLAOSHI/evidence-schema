@@ -1,3 +1,11 @@
+## [Unreleased] — MEL-0 设计 + 内核盘点（docs/43/44）
+
+### Added
+
+- `docs/43-mel-multikernel-language.md`：衡证据驱动多内核研究语言 v0.1——声明式 claim 文件、六类 sort 路由、格上 verdict 融合（冲突不投票→Suspended）、天花板为类型级不变量（内核聚合不转正，tb_aggregation 的语言学后果）。全账户检索证实该设计此前 0 命中，本文是第一份正式定义。
+- `docs/44-kernel-survey.md`：RIA/Lean 之外 8 类验证×仿真内核盘点（FloatSpec/KeYmaera X/Storm/TLA+/Dafny/SymbiYosys/Rocq 数值栈/Dedukti），adopt/evaluate/defer/skip 决策列；关键联网核实：FloatSpec v0.7.0（Flocq→Lean4，无 sorry）、Rocq Platform 9.x、TUM zonotope→proof-certificate 双核管线、keymaerax agent REST。
+- `registry/kernels.json`：内核注册表机器面（含 required_kernels_per_sort / conflictPolicy / absencePolicy / budgetRequired）。
+
 ## [Unreleased] — 内核派生谱系（补丁①②③）
 
 ### Added
