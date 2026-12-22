@@ -83,6 +83,11 @@
           "type": "array",
           "minItems": 1,
           "items": { "type": "string", "minLength": 4 }
+        },
+        "derivedFrom": {
+          "type": "array",
+          "description": "Kernel theorems grounding this level's rules. Empty = no formal derivation claimed (honest default).",
+          "items": { "$ref": "#/$defs/kernelCitation" }
         }
       }
     },
@@ -95,6 +100,28 @@
       "title": "Full 40-character git commit SHA",
       "type": "string",
       "pattern": "^[0-9a-f]{40}$"
+    },
+    "kernelCitation": {
+      "title": "Citation of a machine-verified kernel theorem",
+      "description": "Points at a theorem in a proof-kernel repo, pinned by commit SHA, with the axiom set echoed verbatim from '#print axioms'. An empty axioms array means the theorem is axiom-free (pure core). Citations justify WHY a schema rule exists (ceiling, no-self-certification); they are NEVER themselves an external validation — promotion past machine_checked still requires an outside anchor.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["theoremId", "sourceRepo", "commitSha", "axioms", "supports"],
+      "properties": {
+        "theoremId": { "type": "string", "pattern": "^[A-Za-z0-9_.]+$", "minLength": 3 },
+        "sourceRepo": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "commitSha": { "$ref": "#/$defs/commitSha" },
+        "axioms": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Verbatim '#print axioms' output. Empty array = axiom-free. Non-empty means the citation is AXIOM-DEPENDENT and may not justify ceiling enforcement without an explicit limitations entry."
+        },
+        "supports": {
+          "type": "string",
+          "minLength": 10,
+          "description": "Which schema rule this theorem grounds (e.g. 'machine_checked ceiling', 'no self-certification', 'republication is not receipt')."
+        }
+      }
     },
     "sourceTier": {
       "title": "Provenance tier of a source (orthogonal to evidence level)",

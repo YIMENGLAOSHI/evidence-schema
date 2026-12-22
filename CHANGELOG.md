@@ -1,3 +1,17 @@
+## [Unreleased] — 内核派生谱系（补丁①②③）
+
+### Added
+
+- `kernelCitation`（evidence-level `$defs`）+ record/level 两处可选 `derivedFrom[]`：定理ID/仓/40位commit/公理集逐字回显/supports 说明，`additionalProperties:false`。
+- 校验器语义门：`axioms` 非空的引用必须在 `limitations` 声明公理依赖（PKI-2），否则 FAIL；selftest +4 夹具（2正2负）。
+- `registry/derivation-map.json`：6 条规则→空公理定理引用边（proven/motivates 二分）+ 3 条反谱系声明（含"TOE 物理内容零派生"）。
+- `docs/42-derivation.md`：派生谱系正文（诚实条款前置）。
+- `CHALLENGE.md`：公开攻击面——打内核/打分诊/打阶梯三条胜利条件 + 当前防御账 + 推翻者进台账永久行。
+
+### Fixed
+
+- README ⑪ 行 `tools/intake_frontier.py` 反引号被 tab 吞掉的损坏残留。
+
 ## [Unreleased] — intake v0.6
 
 ### Fixed

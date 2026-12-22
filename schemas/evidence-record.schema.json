@@ -228,6 +228,11 @@
     "tags": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
+    },
+    "derivedFrom": {
+      "type": "array",
+      "description": "Kernel theorem citations grounding the schema rules this record relies on (ceiling, no-self-certification). NEVER an external-validation substitute: promotion past machine_checked still requires an outside anchor. Empty array = no formal derivation claimed.",
+      "items": { "$ref": "evidence-level.schema.json#/$defs/kernelCitation" }
     }
   },
   "allOf": [

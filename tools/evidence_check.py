@@ -695,6 +695,22 @@ def validate_evidence_record(
         return errors
     assert isinstance(data, dict)
 
+    # derivedFrom: axiom-dependent kernel citations must be declared explicitly
+    # (PKI-2 discipline: a theorem resting on axioms cannot silently ground a
+    # ceiling rule). Citations NEVER substitute for external validation.
+    limitations = data.get("limitations", [])
+    for idx, cite in enumerate(data.get("derivedFrom", []) or []):
+        if not isinstance(cite, dict):
+            continue
+        if cite.get("axioms"):
+            declared = any("axiom" in str(x).lower() for x in limitations)
+            if not declared:
+                errors.append(_err(
+                    "$.derivedFrom[%d].axioms" % idx, "derivation",
+                    "AXIOM-DEPENDENT citation requires a limitations entry "
+                    "mentioning the axiom dependency",
+                ))
+
     # evidenceRefs must point at an existing evidence object
     ids = set()
     for key in ("machineCheck", "reproduction", "externalValidation"):
@@ -1764,6 +1780,34 @@ def selftest(validator: SchemaValidator) -> int:
             expect(errors, "positive %s" % level)
         return "5 levels pass their gates"
     run("level gates (positive)", check_positive)
+
+    # 4b. derivedFrom kernel citations (补丁①: TOE→kernel→schema 派生边)
+    def check_derived() -> str:
+        cite_ok = {"theoremId": "Rec.tD_no_extraction",
+                   "sourceRepo": "YIMENGLAOSHI/proof-kernel-m0",
+                   "commitSha": "d" * 40, "axioms": [],
+                   "supports": "machine_checked ceiling"}
+        rec = _with_machine_checked(_base_record("machine_checked"))
+        rec["derivedFrom"] = [cite_ok]
+        expect(validate_evidence_record(rec, validator, "."),
+               "axiom-free citation passes")
+        bad = dict(cite_ok, axioms=["propext"])
+        rec2 = _with_machine_checked(_base_record("machine_checked"))
+        rec2["derivedFrom"] = [bad]
+        if not validate_evidence_record(rec2, validator, "."):
+            raise AssertionError("undeclared axiom-dependency must fail")
+        rec3 = _with_machine_checked(_base_record("machine_checked"))
+        rec3["derivedFrom"] = [dict(cite_ok, commitSha="nope")]
+        if not validate_evidence_record(rec3, validator, "."):
+            raise AssertionError("malformed commitSha must fail")
+        rec4 = _with_machine_checked(_base_record("machine_checked"))
+        rec4["derivedFrom"] = [bad]
+        rec4["limitations"] = rec4.get("limitations", []) + [
+            "grounding theorem is axiom-dependent (propext)"]
+        expect(validate_evidence_record(rec4, validator, "."),
+               "declared axiom-dependency passes")
+        return "derivedFrom: 2 positive + 2 negative"
+    run("derivedFrom kernel citations", check_derived)
 
     # 5. level gates (negative)
     def check_negative() -> str:

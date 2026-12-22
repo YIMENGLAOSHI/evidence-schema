@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "Kernel-derivation map: five-level scale + adjacent schema rules -> proof-kernel theorems",
+  "kernelRepo": "YIMENGLAOSHI/proof-kernel-m0",
+  "kernelCommit": "db3acd593ce1370222397be333cb33fce1f1bc61",
+  "kernelFile": "lean/Recognition.lean",
+  "verificationCommand": "git clone repo; run tools/check.py -> ALL GREEN; each cited theorem's '#print axioms' prints [] (pure core, no mathlib, no sorry, no native_decide, no List.getD)",
+  "honestyClause": "Per Recognition.lean header: the kernel formalizes STRUCTURE (chain model, twin worlds, non-extractability), NOT the philosophical verdict. The model's plausibility is the philosophical burden carried by the doctrine; the kernel guarantees only that, once the model is accepted, the conclusions are unavoidable. Relations marked 'motivates' are policy choices informed by theorems, not logical entailments of them.",
+  "relationsLegend": {
+    "proven": "decidable inside the model; machine-checked at the pinned commit; the schema rule's shape follows from it",
+    "motivates": "theorem establishes an impossibility/possibility that makes the policy rational; the policy itself remains a normative choice",
+    "convention": "listed under nonDerivations; not claimed as derived"
+  },
+  "mappings": [
+    {
+      "ruleId": "ES-RECEIPT-NOT-REPLAY",
+      "rule": "numerically_reproduced requires a fresh independent run receipt; republication, replay or citation counts never satisfy it",
+      "relation": "proven",
+      "citation": {
+        "theoremId": "Rec.tE_no_republish_repair",
+        "sourceRepo": "YIMENGLAOSHI/proof-kernel-m0",
+        "commitSha": "db3acd593ce1370222397be333cb33fce1f1bc61",
+        "axioms": [],
+        "supports": "appending links to a broken chain cannot restore canState; receipt = hasReceipt (decidable), republication = tail-append (inert)"
+      }
+    },
+    {
+      "ruleId": "ES-STATS-NOT-SEMANTICS",
+      "rule": "dissemination/engagement statistics may not serve as evidence for understanding-level (R4) claims",
+      "relation": "proven",
+      "citation": {
+        "theoremId": "Rec.tD_no_candidate",
+        "sourceRepo": "YIMENGLAOSHI/proof-kernel-m0",
+        "commitSha": "db3acd593ce1370222397be333cb33fce1f1bc61",
+        "axioms": [],
+        "supports": "exhaustive finite shadow: no decidable candidate extracts knows from visible stats on the twin pair (by decide)"
+      }
+    },
+    {
+      "ruleId": "ES-LADDER-CEILING",
+      "rule": "self-produced receipts cap at machine_checked; promotion requires an anchor outside the producing chain",
+      "relation": "motivates",
+      "citation": {
+        "theoremId": "Rec.tD_no_extraction",
+        "sourceRepo": "YIMENGLAOSHI/proof-kernel-m0",
+        "commitSha": "db3acd593ce1370222397be333cb33fce1f1bc61",
+        "axioms": [],
+        "supports": "general form: for any projection with indistinguishable twins, no extractor exists from visible information; the ceiling is the policy response to this structural limit"
+      }
+    },
+    {
+      "ruleId": "ES-INDEPENDENT-PARTY",
+      "rule": "externally_validated requires a party distinct from the attester; crowd agreement never substitutes for an anchor",
+      "relation": "motivates",
+      "citation": {
+        "theoremId": "Rec.tb_aggregation",
+        "sourceRepo": "YIMENGLAOSHI/proof-kernel-m0",
+        "commitSha": "db3acd593ce1370222397be333cb33fce1f1bc61",
+        "axioms": [],
+        "supports": "Gettier crowd: every belief true + feed-justified, causal chain bypassing ground => collective knowledge false, and stays false under arbitrary off-chain additions"
+      }
+    },
+    {
+      "ruleId": "RR-ATTRIBUTION",
+      "rule": "recognition-registry exists because reference/credit can persist while sense/content is absent (attribution pathologies are structural, not moral failures)",
+      "relation": "proven",
+      "citation": {
+        "theoremId": "Rec.tA_reference_outruns_content",
+        "sourceRepo": "YIMENGLAOSHI/proof-kernel-m0",
+        "commitSha": "db3acd593ce1370222397be333cb33fce1f1bc61",
+        "axioms": [],
+        "supports": "constructive: a chain preserves reference while carrying zero sense (decidable witness)"
+      }
+    },
+    {
+      "ruleId": "EMPTY-CERT",
+      "rule": "emptiness/hollowness ratios are properties of corpora (legal at R1-R3), never properties of minds (forbidden at R4)",
+      "relation": "proven",
+      "citation": {
+        "theoremId": "Rec.emptiness_cert",
+        "sourceRepo": "YIMENGLAOSHI/proof-kernel-m0",
+        "commitSha": "db3acd593ce1370222397be333cb33fce1f1bc61",
+        "axioms": [],
+        "supports": "the certificate 6/8 is a corpus statistic; its lawful reading range is fixed inside the model"
+      }
+    }
+  ],
+  "nonDerivations": [
+    {
+      "claim": "the five level NAMES and their ordinal spelling",
+      "status": "convention; the kernel constrains the SHAPE of any scale that respects the ceiling, it does not dictate vocabulary"
+    },
+    {
+      "claim": "soundness of any specific domain audit (CTIA/VEA/SVA results)",
+      "status": "outside kernel scope; those receipts are machine_checked against their own preregistered criteria"
+    },
+    {
+      "claim": "TOE physical content (any physics prediction)",
+      "status": "NOT DERIVED and NOT CLAIMED - no theorem in the kernel touches physical claims; the ladder is evidence theory, not physics"
+    }
+  ]
+}
