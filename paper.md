@@ -2,7 +2,7 @@
 title: "intake_frontier: a zero-dependency triage pipeline for numeric-consistency screening of frontier literature"
 authors:
   - name: Qiao Han
-    orcid: 0000-0000-0000-0000   # EDITOR: registered 2026-12-22, replace with final iD
+    orcid: 0000-0000-0000-0000   # author has no ORCID iD; internal draft, not submitted
     affiliation: 1
     corresponding: true
 date: 2026-12-22
