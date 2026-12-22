@@ -12,7 +12,17 @@
       "receipt": ["theoremId", "commitSha", "axioms"],
       "status": "operational",
       "decision": "adopt",
-      "notes": "120+ theorems, axiom-free prints at db3acd5; certificates declarative"
+      "notes": "120+ theorems, axiom-free prints at db3acd5; certificates declarative; second backend of 衡 v0.1 (docs/45 §4.4)"
+    },
+    {
+      "kernel_id": "agda-backend",
+      "family": "structural-constructive",
+      "sorts": ["algebraic", "inductive-equality", "constructive-identity"],
+      "impl": "Agda (typechecker as independent kernel); generated from 衡 research units",
+      "receipt": ["fileSha256", "agdaVersion", "typecheckRc"],
+      "status": "not-installed-locally",
+      "decision": "adopt",
+      "notes": "衡 v0.1 §4.4 第二内核：与 Lean 独立复核同一研究单元。本机未装 -> 生成文件但检查状态一律 NOT_VERIFIED（缺席即声明，不装懂）"
     },
     {
       "kernel_id": "smt-bounded",
