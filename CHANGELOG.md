@@ -1,3 +1,14 @@
+## [Unreleased] — 「衡」v0.1 主设计入库 + 实现起点（docs/45）
+
+### Added
+
+- `docs/45-heng-language-v0.1.md`：设计者原文逐字收录（v0.1 评审草案，2026-11-27——此为该设计首次入库，此前全账户 0 命中）+ 评审注记（与 docs/43 的主从关系、两维证据↔五级阶梯映射、§10 空缺的六条风险补全建议、实现进度指针）。
+- `registry/kernels.json` +`agda-backend`（衡 §4.4 第二内核；本机未装，状态如实 not-installed-locally）。
+
+### Notes
+
+- 实现起点独立仓 `YIMENGLAOSHI/heng`：研究单元(research-unit/v0) → 受限核心规范化（双风格归一后比对指纹）→ Lean 后端真实编译（4.37.1，rc=0）→ Agda 生成+NOT_VERIFIED → attack 反例 → 两维证据记录。selftest 7/7；三演示单元覆盖 验证/反驳/显式拒绝 三态。
+
 ## [Unreleased] — MEL-0 设计 + 内核盘点（docs/43/44）
 
 ### Added
