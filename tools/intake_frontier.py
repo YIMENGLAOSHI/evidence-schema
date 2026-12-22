@@ -121,6 +121,28 @@ def check_rowsum(parts, total, tol=1):
     return abs(sum(parts) - total) <= tol
 
 
+def adjudicate_rowsum(label, vals, tot):
+    """v0.6（据首批 40 红旗复核校准的护栏，见 FLAG_REVIEW 第二轮）：
+    "total" 关键词命中 ≠ 可加行。SKIP=表结构伪阳；FLAG=加总后仍不自洽。
+    校准数据：40 原始红旗 → SKIP 25 + 复核保留 12(GRIM 4+行级 8) → 本护栏后
+    行级仅 3 条幸存（列缺失/可重叠类别），0 条升格。"""
+    lab = (label or "").strip().lower()
+    if not lab.startswith("total"):
+        return "SKIP", ""                      # "total" 是变量名一部分（Total Cholesterol…）
+    if re.match(r"total\s*\(?\s*n\s*=", lab):
+        return "SKIP", ""                      # "Total (n = 15)" 是样本量声明，非行合计
+    if any(abs(v - round(v)) > 1e-9 for v in list(vals) + [tot]):
+        return "SKIP", ""                      # 尾列带小数 = 统计列（p 值/均值），不是计数
+    s, mx, mn = sum(vals), max(vals), min(vals)
+    if mn <= tot <= mx or tot < mn:
+        return "SKIP", ""                      # 落在分量范围/低于分量 = 均值或其他统计量行
+    if abs(s - tot) <= 1:
+        return "PASS", ""
+    why = ("total 大于分项和（疑漏列/重复）" if tot > s + 1
+           else "total 与分项和不一致（疑可重叠类别计数）")
+    return "FLAG", why
+
+
 # ---------------- 文本模式 ----------------
 PCT_RE = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%\s*\(\s*(\d+)\s*/\s*(\d+)\s*\)")
 RATIO_RE = re.compile(
@@ -315,13 +337,16 @@ def run_epmc(query, max_papers, outdir):
                 vals = [x for x in nums[:-1] if x is not None]
                 tot = nums[-1] if nums and nums[-1] is not None else None
                 if tot is not None and len(vals) >= 2:
-                    if check_rowsum(vals, tot):
+                    verdict, rwhy = adjudicate_rowsum((r[0] if r else ""), vals, tot)
+                    if verdict == "SKIP":
+                        stats["rowsum_skipped"] = stats.get("rowsum_skipped", 0) + 1
+                    elif verdict == "PASS":
                         stats["checks_ok"] += 1
                     else:
                         stats["flags"] += 1
                         flags_all.append({"work": wid, "doi": doi, "check": "rowsum",
                                           "reported": "%s: %s vs total %g" % ((r[0] if r else "")[:20], vals, tot),
-                                          "status": "FLAG", "why": "分项和与 Total 差>1",
+                                          "status": "FLAG", "why": rwhy,
                                           "where": "table", "level": "machine_checked", "r4_disclaimer": R4})
             plain = " ".join(TAG_RE.sub(" ", tb).split())
             f, ok = scan_text(plain, wid, doi, flags_all, where="table")
@@ -348,11 +373,17 @@ def cmd_selftest():
     assert check_ratio_ci(15.3, 4.7, 26.0) is True   # 算术对称→差值CI，放行
     assert check_ratio_ci(0.04, 0.01, 0.24) is True   # 精确CI不对称，25%容差内放行
     assert check_rowsum([20, 30], 50) and not check_rowsum([20, 30], 55)
+    # v0.6 护栏夹具（取 2026-12-22 第二批复核的真实行）
+    assert adjudicate_rowsum("Total Cholesterol", [145.0, 186.0, 259.0], 142.0)[0] == "SKIP"
+    assert adjudicate_rowsum("Total (n = 15)", [3.0, 10.0, 3.0, 4.0], 15.0)[0] == "SKIP"
+    assert adjudicate_rowsum("total", [23.0, 29.0], 49.0)[0] == "FLAG"       # 和52≠49
+    assert adjudicate_rowsum("Total", [142.0, 508.0], 2573.0)[0] == "FLAG"   # total>Σ 疑漏列
+    assert adjudicate_rowsum("Total", [30.0, 20.0], 50.0)[0] == "PASS"
     out = []
     t = "OR 6.00 (95% CI 3.00-12.00), and OR 4.00 (3.00-12.00)"
     f, ok = scan_text(t, "t1", "doi:t", out)
     assert (f, ok) == (1, 1), (f, ok)
-    print("selftest: 12/12 PASS")
+    print("selftest: 17/17 PASS")
     return 0
 
 
