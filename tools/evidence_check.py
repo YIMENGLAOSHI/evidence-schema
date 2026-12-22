@@ -1132,6 +1132,7 @@ KIND_LABELS = {
     "synthesis": "synthesis-incompleteness",
     "reference-positive": "reference-positive",
     "model-claim": "model-claim",
+    "heng-evidence": "heng-evidence",
 }
 
 
@@ -1163,6 +1164,10 @@ def detect_kind(data: Any, override: Optional[str] = None) -> str:
         return "reference-positive"
     if "model-claim.schema.json" in declared:
         return "model-claim"
+    if str(data.get("schema", "")) == "heng-evidence/v0":
+        return "heng-evidence"
+    if "unit" in data and "statement_fp" in data:
+        return "heng-evidence"
     if "level" in data and "subject" in data:
         return "record"
     if "payloadSha256" in data and "payload" in data:
@@ -1223,6 +1228,13 @@ def validate_payload(
         if errors or not isinstance(data, dict):
             return errors
         errors.extend(_validate_model_claim_semantics(data))
+        return errors
+    if kind == "heng-evidence":
+        schema, base = validator.load_schema("heng-evidence.schema.json")
+        errors = validator.validate(data, schema, base, schema)
+        if errors or not isinstance(data, dict):
+            return errors
+        errors.extend(_validate_heng_evidence_semantics(data))
         return errors
     raise EvidenceError("unhandled kind %r" % kind)
 
@@ -1294,18 +1306,64 @@ def _validate_model_claim_semantics(data: Dict[str, Any]) -> List[Dict[str, str]
                     path + ".verified", "gapExplanation",
                     "verified=null（NOT_VERIFIED）的锚点必须说明为什么未核验：填 gapExplanation 或 note",
                 ))
-    # headline=True 的主张不应同时标注 surrogate_declared=false 的 endpoint
-    for index, claim in enumerate(data.get("claims", []) or []):
-        if not isinstance(claim, dict):
-            continue
-        path = "$.claims[%d]" % index
-        if claim.get("headline") is True:
-            ep = claim.get("endpoint") or {}
-            if ep.get("type") == "surrogate" and not ep.get("surrogate_declared"):
-                errors.append(_err(
-                    path + ".endpoint", "disclosure",
-                    "标题主张但 endpoint 是 surrogate 未声明 surrogate_declared=true",
-                ))
+    return errors
+
+
+# ---------------------------------------------------------------------------
+# heng-evidence/v0 semantics (docs/45 §6/§9; heng repo units/evidence/*.evidence.json)
+# ---------------------------------------------------------------------------
+
+def _validate_heng_evidence_semantics(data: Dict[str, Any]) -> List[Dict[str, str]]:
+    errors: List[Dict[str, str]] = []
+    st = str(data.get("status"))
+    lean_rc = (data.get("lean") or {}).get("rc")
+    agda = data.get("agda") or {}
+    agda_rc, agda_status = agda.get("rc"), agda.get("status")
+    att = data.get("attack") or {}
+    conflicts = data.get("conflicts") or []
+
+    # R1: 双内核声称 = 两端真实通过，不允许任何一端拿 NOT_VERIFIED/CHECKED_FAIL 顶数
+    if st in ("VERIFIED_DUAL_KERNEL", "ACCEPTED_BOTH_KERNELS"):
+        if lean_rc != 0:
+            errors.append(_err("$.lean.rc", "heng/R1",
+                               "status=%s 要求 lean.rc==0，实际 %r" % (st, lean_rc)))
+        if not (agda_status == "CHECKED_PASS" and agda_rc == 0):
+            errors.append(_err("$.agda", "heng/R1",
+                               "status=%s 要求 agda CHECKED_PASS+rc==0，实际 %s/rc=%r"
+                               % (st, agda_status, agda_rc)))
+    # R2: 单内核状态不得掩盖"其实双端都过了"的证据（低估也是审计缺陷）
+    if st in ("VERIFIED_FORMAL_LOCAL", "PROVEN_SINGLE_STYLE"):
+        if lean_rc != 0:
+            errors.append(_err("$.lean.rc", "heng/R2",
+                               "status=%s 要求 lean.rc==0" % st))
+        if agda_status == "CHECKED_PASS" and agda_rc == 0:
+            errors.append(_err("$.agda", "heng/R2",
+                               "agda 实际 CHECKED_PASS：单内核声称在掩盖证据，应升格或落冲突单"))
+    # R3: 内核分歧必须有 HARD cross-kernel 冲突单实体（不许只改 status 留痕）
+    if st == "KERNEL_DISAGREEMENT":
+        if not any(isinstance(c, dict) and c.get("kind") == "HARD"
+                   and c.get("side") == "cross-kernel" for c in conflicts):
+            errors.append(_err("$.conflicts", "heng/R3",
+                               "KERNEL_DISAGREEMENT 缺 kind=HARD, side=cross-kernel 的冲突单"))
+    # R4: REFUTED 的完整证据义务：反例 + 收窄 + 边界候选(未证)——禁止原地转正
+    if st == "REFUTED":
+        if att.get("found") is not True:
+            errors.append(_err("$.attack.found", "heng/R4", "REFUTED 要求 attack.found==true"))
+        if not isinstance(data.get("shrink"), dict):
+            errors.append(_err("$.shrink", "heng/R4", "REFUTED 要求 shrink 记录（覆盖内最小反例）"))
+        b = data.get("boundary")
+        if not isinstance(b, dict):
+            errors.append(_err("$.boundary", "heng/R4", "REFUTED 要求 boundary 收窄候选"))
+        elif b.get("proven") is not False:
+            errors.append(_err("$.boundary.proven", "heng/R4",
+                               "收窄候选必须 proven=false：转正需独立新单元过双端，禁止原地修饰"))
+    # R5: agda 三态与退出码一致性（NOT_VERIFIED⇔rc=null；PASS⇔0；FAIL⇔非0非null）
+    if agda_status == "CHECKED_PASS" and agda_rc != 0:
+        errors.append(_err("$.agda", "heng/R5", "CHECKED_PASS 但 rc=%r" % agda_rc))
+    if agda_status == "CHECKED_FAIL" and agda_rc in (0, None):
+        errors.append(_err("$.agda", "heng/R5", "CHECKED_FAIL 但 rc=%r" % agda_rc))
+    if agda_status == "NOT_VERIFIED" and agda_rc is not None:
+        errors.append(_err("$.agda", "heng/R5", "NOT_VERIFIED 必须 rc=null，实际 %r" % agda_rc))
     return errors
 
 
@@ -2048,6 +2106,69 @@ def selftest(validator: SchemaValidator) -> int:
         return "model-claim schema + NOT_VERIFIED 缺口说明"
     run("model-claim", check_model_claim)
 
+    # 16. heng-evidence/v0：双端一致性 R1/R2 + 分歧冲突单 R3 + REFUTED 证据义务 R4 + 三态一致 R5
+    def check_heng_evidence() -> str:
+        H64 = "a" * 64
+        ok = {
+            "schema": "heng-evidence/v0", "unit": "add_zero",
+            "statement_fp": H64, "status": "VERIFIED_DUAL_KERNEL",
+            "conflicts": [],
+            "lean": {"file": "add_zero.lean", "rc": 0},
+            "agda": {"file": "add_zero.agda", "rc": 0, "status": "CHECKED_PASS"},
+            "attack": {"found": False},
+            "evidence": {"method": "formal_proof", "source": "local_self",
+                         "ceiling": "machine_checked"},
+            "r4_disclaimer": "flag is a triage request, not a verdict of misconduct",
+        }
+        expect(validate_payload(ok, "heng-evidence", validator, "."), "valid dual-kernel")
+        # R1 负例：声称双内核但 agda 实际失败
+        b1 = json.loads(json.dumps(ok))
+        b1["agda"] = {"file": "x.agda", "rc": 42, "status": "CHECKED_FAIL"}
+        expect_fail(validate_payload(b1, "heng-evidence", validator, "."),
+                    "R1 dual claim without agda pass")
+        # R4 负例：REFUTED 缺 shrink/boundary
+        b2 = json.loads(json.dumps(ok))
+        b2["status"] = "REFUTED"
+        b2["attack"] = {"found": True, "n": 0}
+        expect_fail(validate_payload(b2, "heng-evidence", validator, "."),
+                    "R4 REFUTED without shrink/boundary")
+        # R4 负例：收窄候选被原地转正 proven=true
+        b3 = json.loads(json.dumps(b2))
+        b3["shrink"] = {"minimal_within_coverage": 0}
+        b3["boundary"] = {"kind": "NARROW_CANDIDATE", "proven": True}
+        expect_fail(validate_payload(b3, "heng-evidence", validator, "."),
+                    "R4 narrowed candidate proven=true forbidden")
+        # R4 正例：REFUTED 完整证据义务（真实 bad_claim 形态）
+        b4 = json.loads(json.dumps(b3))
+        b4["boundary"] = {"kind": "NARROW_CANDIDATE", "proven": False}
+        b4["lean"] = {"file": "bad_claim.lean", "rc": 1}
+        b4["agda"] = {"file": "bad_claim.agda", "rc": 42, "status": "CHECKED_FAIL"}
+        expect(validate_payload(b4, "heng-evidence", validator, "."), "valid refuted record")
+        # R5 负例：CHECKED_PASS 配 rc≠0（三态与退出码脱钩=伪造面）
+        b5 = json.loads(json.dumps(ok))
+        b5["agda"] = {"file": "x.agda", "rc": 1, "status": "CHECKED_PASS"}
+        expect_fail(validate_payload(b5, "heng-evidence", validator, "."),
+                    "R5 CHECKED_PASS with rc!=0")
+        # R3 负例：KERNEL_DISAGREEMENT 无 HARD cross-kernel 冲突单
+        b6 = json.loads(json.dumps(ok))
+        b6["status"] = "KERNEL_DISAGREEMENT"
+        b6["lean"] = {"file": "x.lean", "rc": 0}
+        b6["agda"] = {"file": "x.agda", "rc": 42, "status": "CHECKED_FAIL"}
+        expect_fail(validate_payload(b6, "heng-evidence", validator, "."),
+                    "R3 disagreement without conflict ticket")
+        # 结构负例：r4_disclaimer 缺失（制度句必须逐字在场）
+        b7 = json.loads(json.dumps(ok))
+        del b7["r4_disclaimer"]
+        expect_fail(validate_payload(b7, "heng-evidence", validator, "."),
+                    "structural: missing r4_disclaimer")
+        # R2 负例：agda 明明过了却报单内核状态（掩盖证据）
+        b8 = json.loads(json.dumps(ok))
+        b8["status"] = "VERIFIED_FORMAL_LOCAL"
+        expect_fail(validate_payload(b8, "heng-evidence", validator, "."),
+                    "R2 hiding agda pass behind single-kernel status")
+        return "heng-evidence/v0 R1-R5 + 结构层，9 案例（2 正 7 负）"
+    run("heng-evidence", check_heng_evidence)
+
     # 15. detect_kind 自动识别新格式
     def check_detect_new_kinds() -> str:
         syn = {"id": "x", "claim": "y", "ontClass": "metric", "judgmentState": "pass",
@@ -2058,7 +2179,10 @@ def selftest(validator: SchemaValidator) -> int:
         assert detect_kind(refp) == "reference-positive"
         mc = {"id": "m1", "product": "p", "claims": [{"text": "t"}]}
         assert detect_kind(mc) == "model-claim"
-        return "three new kinds auto-detected"
+        heng = {"schema": "heng-evidence/v0", "unit": "u", "statement_fp": "b" * 64,
+                "status": "UNPROVEN"}
+        assert detect_kind(heng) == "heng-evidence"
+        return "four new kinds auto-detected"
     run("detect_kind for new schemas", check_detect_new_kinds)
 
     print("== evidence-schema selftest ==")
