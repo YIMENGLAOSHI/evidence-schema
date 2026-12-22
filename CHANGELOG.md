@@ -1,3 +1,12 @@
+## [Unreleased] — docs/41 §7 落地第一批（recognition 三件）
+
+### Added
+
+- `schemas/recognition-registry.schema.json`：八列归属登记表（append-only；r4_disclaimer 常量为类型级 R4 禁令；ground『none announced』强制 mode≠none 等条件规则）。
+- `tools/recognition_check.py`：零依赖校验器 + 删除检验评分器（输出 docs/02 风格回执），selftest 11/11。
+- `registry/incompleteness-breakpoints.json`：归属三行 BP-AT-lyear-archetype / BP-AT-r4-ceiling / BP-AT-self-rows（含 F9 自指行，Suspended）。
+- README 交付物表新增 ⑩（recognition registry，配套 conformance-kit deed-quota PR）。
+
 ## [Unreleased] — PKI 提案（仅规范文本）
 
 ### Added

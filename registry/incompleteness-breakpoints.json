@@ -139,6 +139,45 @@
       "verdict": "Misplaced",
       "note": "前提'若引入超对称'未观测(LHC 无伴子)；单圈精确交汇是教科书 MSSM 结果，被改写成本框架'推论'。",
       "level": "external_reference"
+    },
+    {
+      "id": "BP-AT-lyear-archetype",
+      "claim": "公众因成果认识 L（知名度=对成果的认知）",
+      "claimed_class": "Metric",
+      "correct_class": "Indicator",
+      "file": "proof-kernel-m0:lean/Recognition.lean",
+      "ref_lines": [],
+      "mode": "attribute-substitution",
+      "must_fail_sentence": "抹除成果后，语料中关于 L 的可说句不变。",
+      "verdict": "Misplaced",
+      "note": "合成原型（synthetic fixture，非真人证据）。内核裁决：Rec.tA_reference_outruns_content（空公理集）——指称存活而内容缺席为构造性可能；安慰句『他们其实不认识他』在模型内判假。anchor: proof-kernel-m0@db3acd5",
+      "level": "machine_checked"
+    },
+    {
+      "id": "BP-AT-r4-ceiling",
+      "claim": "存在流传统计到理解状态的提取函数（触达×信任=认知）",
+      "claimed_class": "Metric",
+      "correct_class": "Indicator",
+      "file": "proof-kernel-m0:lean/Recognition.lean",
+      "ref_lines": [],
+      "mode": "famefication",
+      "must_fail_sentence": "构造 feed 统计逐位相同而理解状态相反的孪生语料后，该函数仍对两者给出同一输出。",
+      "verdict": "Overclaim",
+      "note": "内核判例 Rec.tD_general/tD_no_extraction/tD_no_candidate（空公理集）；谎言 L2/L5 在 Tamper5.lean REJECTED。schema 级禁令由 recognition-registry 的 r4_disclaimer 常量必填执行（tools/recognition_check.py selftest 11/11）。",
+      "level": "machine_checked"
+    },
+    {
+      "id": "BP-AT-self-rows",
+      "claim": "本批归属判例行由生成机器撰写，其自身删除检验未运行",
+      "claimed_class": "Metric",
+      "correct_class": "Indicator",
+      "file": "evidence-schema:registry/incompleteness-breakpoints.json",
+      "ref_lines": [],
+      "mode": "attribution-drift (F9 self-application)",
+      "must_fail_sentence": "本文件全部归属行可在不改变任何引用句的情况下通过领域专家复核。",
+      "verdict": "Suspended",
+      "note": "SID §6 自指规矩：F9 适用于登记 F9 的文档本身。收讫人：逐行复算 tools/recognition_check.py 与 proof-kernel 锚点的外部读者；未收讫前本三行按 machine_checked 上限定档，不得外引为 externally_validated。",
+      "level": "machine_checked"
     }
   ],
   "cleared_nodes": [
