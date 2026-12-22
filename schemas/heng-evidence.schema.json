@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "heng-evidence.schema.json",
+  "title": "heng-evidence/v0 — research-unit dual-kernel evidence record (docs/45 §6/§9, heng repo)",
+  "type": "object",
+  "required": ["schema", "unit", "statement_fp", "status", "conflicts",
+               "lean", "agda", "attack", "evidence", "r4_disclaimer"],
+  "properties": {
+    "schema": {"const": "heng-evidence/v0"},
+    "unit": {"type": "string", "minLength": 1},
+    "statement_fp": {"type": "string", "pattern": "^[0-9a-f]{64}$",
+                     "description": "sha256(canonical statement) — 盲登记锁定的正是它"},
+    "proof_fp_term": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "proof_fp_tactic": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "dual_style_consistent": {"type": "boolean"},
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "side", "why"],
+        "properties": {
+          "kind": {"enum": ["SOFT", "HARD"]},
+          "side": {"type": "string"},
+          "why": {"type": "string"}
+        }
+      }
+    },
+    "lean": {
+      "type": "object",
+      "required": ["file", "rc"],
+      "properties": {
+        "file": {"type": "string"},
+        "rc": {"type": "integer"},
+        "msg": {"type": "string"},
+        "version": {"type": "string"}
+      }
+    },
+    "agda": {
+      "type": "object",
+      "required": ["file", "rc", "status"],
+      "properties": {
+        "file": {"type": "string"},
+        "rc": {"type": ["integer", "null"]},
+        "status": {"enum": ["CHECKED_PASS", "CHECKED_FAIL", "NOT_VERIFIED"]},
+        "msg": {"type": "string"},
+        "version": {"type": "string"}
+      }
+    },
+    "attack": {
+      "type": "object",
+      "required": ["found"],
+      "properties": {
+        "found": {"type": "boolean"},
+        "n": {"type": "integer"},
+        "lhs": {"type": "integer"},
+        "rhs": {"type": "integer"},
+        "repro": {"type": "string"},
+        "coverage": {"type": ["array", "string"], "items": {"type": "integer"},
+                     "description": "[lo,hi]=Nat 扫描区间；字符串=该维度不适用（如 backend_src 单元反例搜索未定义）"},
+        "note": {"type": "string"}
+      }
+    },
+    "shrink": {
+      "type": ["object", "null"],
+      "properties": {
+        "minimal_within_coverage": {"type": "integer"},
+        "coverage": {"type": "array", "items": {"type": "integer"}},
+        "note": {"type": "string"}
+      }
+    },
+    "boundary": {
+      "type": ["object", "null"],
+      "required": ["kind", "proven"],
+      "properties": {
+        "unit": {"type": "string"},
+        "kind": {"type": "string"},
+        "proven": {"type": "boolean"},
+        "note": {"type": "string"}
+      }
+    },
+    "status": {
+      "enum": ["VERIFIED_DUAL_KERNEL", "ACCEPTED_BOTH_KERNELS",
+               "VERIFIED_FORMAL_LOCAL", "PROVEN_SINGLE_STYLE",
+               "KERNEL_DISAGREEMENT", "REFUTED", "UNPROVEN"]
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["method", "source", "ceiling"],
+      "properties": {
+        "method": {"enum": ["formal_proof", "counterexample", "conflict", "none"]},
+        "source": {"type": "string"},
+        "ceiling": {"enum": ["generated", "executed", "machine_checked",
+                              "numerically_reproduced", "externally_validated"]}
+      }
+    },
+    "r4_disclaimer": {
+      "const": "flag is a triage request, not a verdict of misconduct"
+    }
+  }
+}
