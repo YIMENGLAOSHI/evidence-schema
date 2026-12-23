@@ -1,0 +1,21 @@
+# 本仓的 `evidence_check.py check-repo` 会比对 records[].bytes 与文件实际字节数。
+# Git for Windows 默认 core.autocrlf=true，会让协作者一检出就把 LF 文件变成 CRLF，
+# 于是字节数断言在 Windows 上必红、在 Linux CI 上绿 —— 同一份内容两种结论。
+# 实测：`examples/01-lean-machine-checked.evidence.json` 的 blob 是 3582 B（LF），
+# Windows 工作副本是 3688 B（多出的 106 字节正好等于 106 个 CR）。
+#
+# 因此彻底关闭 Git 的换行转换：blob 与工作副本逐字节一致，任何人任何平台检出都不改内容。
+# 不用 text=auto eol=lf 的原因：本仓有 4 个 blob 本身就是 CRLF（已提交内容），
+# 让 Git 规范化等于改写它们，等于篡改已登记产物。
+* -text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.docx binary
+*.zip binary
+*.gz binary
+*.sqlite binary
+*.db binary
