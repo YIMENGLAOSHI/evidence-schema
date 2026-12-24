@@ -4,10 +4,10 @@
 
 
 > [!NOTE]
-> **📌 仓库状态** · 🟢 活跃 · `Python` · 最近推送 2026-12-13 · 199 次提交 · **门户与治理**
-> 🏠 [账户主页](https://github.com/yimeng2026) ｜ 🗂 [全目录 garden-index](https://github.com/yimeng2026/garden-index) ｜ 📜 [运营登记 garden-registry](https://github.com/yimeng2026/garden-registry)
+> **📌 仓库状态** · 🟢 活跃 · `Python` · 最近推送 2026-12-25 · 提交历史见 [commits](https://github.com/YIMENGLAOSHI/evidence-schema/commits/main) · **门户与治理**
+> 🏠 [账户主页](https://github.com/YIMENGLAOSHI) ｜ 🗂 [全目录 garden-index](https://github.com/YIMENGLAOSHI/garden-index) ｜ 📜 [运营登记 garden-registry](https://github.com/YIMENGLAOSHI/garden-registry)
 
-**yimeng2026 生态 7 个业务仓证据格式的单一映射源。** 只放规范与校验器，不放业务代码。
+**YIMENGLAOSHI 生态 7 个业务仓证据格式的单一映射源。** 只放规范与校验器，不放业务代码。
 
 
 
@@ -287,7 +287,7 @@ evidence-schema/
 
 ## 判据引擎依赖
 
-`tools/model_claims_check.py` 的 10 条**通用**判据（ANCHOR / BENCHLEAK / HEADLINE / LICENSE / ENDPOINT / COUNTERFACTUAL / REGSTATUS / MODELTRANSPARENCY / SHADOWDEF / METRICFLIP）已**委托给 [ria-lint](https://github.com/yimeng2026/ria-lint)**（单一事实源）；本仓仅保留 2 条模型专属判据（JUDGECONFLICT / TRUSTCHAIN）与全部案例夹具/登记。ANCHOR 回查注入本仓图谱镜像。运行前安装引擎：
+`tools/model_claims_check.py` 的 10 条**通用**判据（ANCHOR / BENCHLEAK / HEADLINE / LICENSE / ENDPOINT / COUNTERFACTUAL / REGSTATUS / MODELTRANSPARENCY / SHADOWDEF / METRICFLIP）已**委托给 [ria-lint](https://github.com/YIMENGLAOSHI/ria-lint)**（单一事实源）；本仓仅保留 2 条模型专属判据（JUDGECONFLICT / TRUSTCHAIN）与全部案例夹具/登记。ANCHOR 回查注入本仓图谱镜像。运行前安装引擎：
 
 ```
 pip install "ria-lint==0.5.0"
@@ -298,7 +298,7 @@ pip install "ria-lint==0.5.0"
 ## 🔗 L0 锚点图谱（共享单一事实源）
 
 `RIA-J-ANCHOR` 的回查依赖 **L0 已验证锚点图谱**。权威源在姊妹仓
-[`materials-ria-audit`](https://github.com/yimeng2026/materials-ria-audit) 的 `registry/anchors.json`
+[`materials-ria-audit`](https://github.com/YIMENGLAOSHI/materials-ria-audit) 的 `registry/anchors.json`
 （由该仓 `tools/recheck.py` 每月复验 url/doi 并自动开 drift issue）。本仓 `registry/anchors.json`
 是**派生镜像**，由 `tools/sync_anchors.py` 生成，只复制 + 记录 `source / anchors_sha256 / mirrored_at`，
 **绝不手改 verified**（generate-don't-author）。两仓读同一图谱、判据语义一致，避免各存各的核验态而漂移。
@@ -324,12 +324,12 @@ CI 的「Anchor mirror sync check」步骤保证：若权威图谱已变而镜�
 
 | 项目 | 关系 |
 |---|---|
-| [garden-fcf](https://github.com/yimeng2026/garden-fcf) | FCF schema 来源 |
-| [garden-index](https://github.com/yimeng2026/garden-index) | 目录交叉核对 |
-| [materials-ria-audit](https://github.com/yimeng2026/materials-ria-audit) | L0 锚点图谱权威源（本仓镜像同步自此） |
-| [ria-lint](https://github.com/yimeng2026/ria-lint) · [DOI 10.5281/zenodo.25180762](https://doi.org/10.5281/zenodo.25180762) | L0 锚点图谱的只读 pip 查询工具 + 判据 lint（CLI + API） |
+| [garden-fcf](https://github.com/YIMENGLAOSHI/garden-fcf) | FCF schema 来源 |
+| [garden-index](https://github.com/YIMENGLAOSHI/garden-index) | 目录交叉核对 |
+| [materials-ria-audit](https://github.com/YIMENGLAOSHI/materials-ria-audit) | L0 锚点图谱权威源（本仓镜像同步自此） |
+| [ria-lint](https://github.com/YIMENGLAOSHI/ria-lint) · [DOI 10.5281/zenodo.25180762](https://doi.org/10.5281/zenodo.25180762) | L0 锚点图谱的只读 pip 查询工具 + 判据 lint（CLI + API） |
 
-**完整目录**：[garden-index](https://github.com/yimeng2026/garden-index)
+**完整目录**：[garden-index](https://github.com/YIMENGLAOSHI/garden-index)
 | ⑪ | 前沿文献分诊管道 (intake) | [`tools/intake_frontier.py`](tools/intake_frontier.py) · 规范 [docs/41](docs/41-sid-doctrine-v1.2-proposal.md) · 复核协议 [docs/intake-triage-protocol.md](docs/intake-triage-protocol.md) |
 | ⑫ | 内核派生谱系 + 公开攻击面 | [docs/42-derivation.md](docs/42-derivation.md) · 数据面 [registry/derivation-map.json](registry/derivation-map.json) · [CHALLENGE.md](CHALLENGE.md) |
 | ⑬ | 衡证据多内核语言 MEL-0 + 内核盘点 | [docs/43-mel-multikernel-language.md](docs/43-mel-multikernel-language.md) · [docs/44-kernel-survey.md](docs/44-kernel-survey.md) · 数据面 [registry/kernels.json](registry/kernels.json) |
