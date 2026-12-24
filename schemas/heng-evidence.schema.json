@@ -60,6 +60,53 @@
         "note": {"type": "string"}
       }
     },
+    "attack_global": {
+      "type": ["object", "null"],
+      "required": ["verdict"],
+      "description": "阶段二B 全域最小反例核（heng/src/smt.py）。与旧 attack 共存。结构性义务走 if/then（校验器支持 draft 2020-12 的 allOf/if/then/else）；跨对象一致性（旧 attack × 全域核）走语义层 R6。",
+      "properties": {
+        "verdict": {"enum": ["NO_COUNTEREXAMPLE_GLOBAL", "COUNTEREXAMPLE_GLOBAL",
+                             "NOT_APPLICABLE", "NOT_VERIFIED"]},
+        "scope": {"enum": ["linear_nat_over_N", "out_of_fragment", "no_statement"]},
+        "why": {"type": "string"},
+        "engine": {"type": "array", "items": {"type": "string"}},
+        "agree": {"type": "boolean"},
+        "channels": {
+          "type": "object",
+          "properties": {
+            "closed_form": {"type": "object"},
+            "z3": {"type": "object"},
+            "brute": {"type": "object"}
+          }
+        },
+        "provable_scan_bound": {"type": "integer", "minimum": 0},
+        "minimal_point": {"type": "object"},
+        "minimal_sum": {"type": ["integer", "null"], "minimum": 0},
+        "excluded_solution": {"type": "array"},
+        "note": {"type": "string"},
+        "conflict": {"type": "object"}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["verdict"],
+                 "properties": {"verdict": {"const": "COUNTEREXAMPLE_GLOBAL"}}},
+          "then": {"required": ["minimal_point", "minimal_sum", "agree", "channels",
+                                "scope", "provable_scan_bound"]}
+        },
+        {
+          "if": {"required": ["verdict"],
+                 "properties": {"verdict": {"const": "NO_COUNTEREXAMPLE_GLOBAL"}}},
+          "then": {"required": ["agree", "channels", "scope", "provable_scan_bound"]}
+        },
+        {
+          "if": {"required": ["verdict"],
+                 "properties": {"verdict": {"const": "NOT_APPLICABLE"}}},
+          "then": {"required": ["scope", "why"],
+                   "properties": {"agree": {"const": false},
+                                  "minimal_point": {"type": "null"}}}
+        }
+      ]
+    },
     "shrink": {
       "type": ["object", "null"],
       "properties": {
