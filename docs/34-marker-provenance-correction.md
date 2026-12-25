@@ -1,3 +1,15 @@
+---
+title: "更正：TOE-SYLVA 的 marker 数字此前不可复现，现按 commit 重算"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "被更正的表述"
+  - "错在哪"
+  - "重算结果"
+  - "结论如何改变"
+---
 # 更正：TOE-SYLVA 的 marker 数字此前不可复现，现按 commit 重算
 
 发布日期：2026-12-10　执行人：本审计自身（对象是**我们自己的产出**，不是被审方）

@@ -1,3 +1,15 @@
+---
+title: "覆盖矩阵：7/7 业务仓的证据格式映射"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "矩阵"
+  - "等级含义"
+  - "低保真格式的硬边界"
+  - "要把「低」升到「中高」，各仓需要补什么"
+---
 # 覆盖矩阵：7/7 业务仓的证据格式映射
 
 规范版本：2.0.0　·　机器可读：[`mappings/formats.json`](../mappings/formats.json)　·　逐字段说明：[`docs/06-format-mapping.md`](06-format-mapping.md)

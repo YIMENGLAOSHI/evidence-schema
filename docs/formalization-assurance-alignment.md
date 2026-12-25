@@ -1,3 +1,15 @@
+---
+title: "与既有外部约定集 formalization-assurance 的对齐（以及它如何收窄 RIA 的新颖性宣称）"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "结论先行"
+  - "该约定集的模型"
+  - "符号冲突"
+  - "采纳清单"
+---
 # 与既有外部约定集 formalization-assurance 的对齐（以及它如何收窄 RIA 的新颖性宣称）
 
 核实日期：2026-12-10（所有事实均由我们直接经 GitHub API 一手读取，非引用他人转述）

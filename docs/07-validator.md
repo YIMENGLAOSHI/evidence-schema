@@ -1,3 +1,15 @@
+---
+title: "校验器使用说明"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "安装"
+  - "命令"
+  - "1 校验单个或多个文件"
+  - "2 扫描整个仓库"
+---
 # 校验器使用说明
 
 规范版本：1.0.0　·　入口：[`tools/evidence_check.py`](../tools/evidence_check.py)

@@ -1,3 +1,15 @@
+---
+title: "研究诚信评估（RIA）总纲"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "0 内核"
+  - "1 范围与定位"
+  - "2 六条审计层"
+  - "3 层 × 判据 矩阵"
+---
 # 研究诚信评估（RIA）总纲
 
 **Research Integrity Assessment (RIA): A Unified Falsifiable Audit Framework for Scientific & Medical Claims**

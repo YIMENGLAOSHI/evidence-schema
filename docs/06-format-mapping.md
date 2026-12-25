@@ -1,3 +1,15 @@
+---
+title: "生态七套现有格式的映射表"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "映射原则"
+  - "总览"
+  - "garden-ecosystem 五级量表"
+  - "PFE 八要素策略块"
+---
 # 生态七套现有格式的映射表
 
 规范版本：2.0.0　·　机器可读：[`mappings/formats.json`](../mappings/formats.json)　·　Schema：[`schemas/format-mapping.schema.json`](../schemas/format-mapping.schema.json)　·　覆盖矩阵：[`docs/08-coverage-matrix.md`](08-coverage-matrix.md)

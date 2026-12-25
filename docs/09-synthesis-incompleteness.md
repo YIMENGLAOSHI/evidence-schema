@@ -1,3 +1,15 @@
+---
+title: "09 · 合成不完备规范（SID）— evidence-schema 第 8 号规范"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "它解决什么"
+  - "三条可执行约束"
+  - "怀疑证书"
+  - "判断债"
+---
 # 09 · 合成不完备规范（SID）— evidence-schema 第 8 号规范
 
 > 状态：**Provisional / Under Suspicion**。本规范只放**约束与校验**，不放业务代码。

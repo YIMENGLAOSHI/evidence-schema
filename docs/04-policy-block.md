@@ -1,3 +1,15 @@
+---
+title: "八要素策略块注释规范"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "目的"
+  - "八要素"
+  - "JSON 形式"
+  - "注释块语法"
+---
 # 八要素策略块注释规范
 
 规范版本：1.0.0　·　Schema：[`schemas/policy-block.schema.json`](../schemas/policy-block.schema.json)　·　模板：[`templates/policy-block.template.json`](../templates/policy-block.template.json)

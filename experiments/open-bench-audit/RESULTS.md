@@ -1,3 +1,15 @@
+---
+title: "开放医学AI基准确定性审计 — CSEDB 实验"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "审计对象"
+  - "归属纠正"
+  - "逐条核实结论"
+  - "判据复算结果"
+---
 # 开放医学AI基准确定性审计 — CSEDB 实验
 
 > 目的：用本项目确定性判据（`registry/model-claims.json` / `tools/model_claims_check.py`，RIA-J-*）审一个**受同行评审认可的开放医学 LLM 基准**，证明已固化的缺陷判据**不是只针对某一家国产模型**，而是对公开学术基准同样可复算触发。全程逐条一手核验、诚实汇报负结果，不臆造数字或 URL。

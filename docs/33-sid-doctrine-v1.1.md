@@ -1,3 +1,15 @@
+---
+title: "SID — 合成不完备学说（Synthesis Incompleteness Doctrine）"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "目录"
+  - "问题起源"
+  - "三个本体类"
+  - "最小判定单元与采纳判据"
+---
 <!--
   本文件是 SID《合成不完备学说明》v1.1 全文（2026-12-09 修订）。
   v1.0 定稿于 2026-12-03，其规范文本见 docs/09-synthesis-incompleteness.md，

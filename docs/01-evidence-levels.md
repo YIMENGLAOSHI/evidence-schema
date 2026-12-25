@@ -1,3 +1,15 @@
+---
+title: "五级科学证据量表"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "目的与适用范围"
+  - "量表"
+  - "1 `generated`"
+  - "2 `executed`"
+---
 # 五级科学证据量表
 
 规范版本：1.0.0　·　机器可读实例：[`mappings/levels.json`](../mappings/levels.json)　·　Schema：[`schemas/evidence-level.schema.json`](../schemas/evidence-level.schema.json)

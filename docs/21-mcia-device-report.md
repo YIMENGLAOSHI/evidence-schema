@@ -1,3 +1,19 @@
+---
+title: "高值医疗技术营销主张审计（MCIA）— 对外技术报告"
+author: "TOE-SYLVA"
+date: "2026-12-25"
+version: "v1.0"
+status: DRAFT
+keywords:
+  - "医疗技术评估"
+  - "可证伪"
+  - "基率感知"
+  - "营销越界"
+  - "监管锚点"
+  - "细胞治疗"
+  - "脑机接口"
+  - "AI 诊断"
+---
 # 高值医疗技术营销主张审计（MCIA）— 对外技术报告
 
 **Marketing-Claim Integrity Audit for High-Value Medical Technologies (MCIA): Method + Five Audited Cases**
