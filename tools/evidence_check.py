@@ -1364,6 +1364,45 @@ def _validate_heng_evidence_semantics(data: Dict[str, Any]) -> List[Dict[str, st
         errors.append(_err("$.agda", "heng/R5", "CHECKED_FAIL 但 rc=%r" % agda_rc))
     if agda_status == "NOT_VERIFIED" and agda_rc is not None:
         errors.append(_err("$.agda", "heng/R5", "NOT_VERIFIED 必须 rc=null，实际 %r" % agda_rc))
+
+    # R6: 全域核口径（heng/src/smt.py，阶段二B）。旧 attack 保留，两口径必须自洽。
+    ag = data.get("attack_global")
+    if isinstance(ag, dict):
+        v = ag.get("verdict")
+        agree = ag.get("agree")
+        ch = ag.get("channels") or {}
+        z3v = (ch.get("z3") or {}).get("verdict")
+        if v == "NO_COUNTEREXAMPLE_GLOBAL":
+            # 声称"全域无反例"是比 [0,12] 未找到强得多的结论，不容不一致
+            if agree is not True:
+                errors.append(_err("$.attack_global.agree", "heng/R6",
+                                   "全域无反例声称要求三通道 agree==true，实际 %r" % agree))
+            if att.get("found") is True:
+                errors.append(_err("$.attack_global.verdict", "heng/R6",
+                                   "旧 attack 已找到反例 n=%r，全域核却称无反例：口径矛盾"
+                                   % att.get("n")))
+        elif v == "COUNTEREXAMPLE_GLOBAL":
+            mp = ag.get("minimal_point")
+            if not isinstance(mp, dict) or not mp:
+                errors.append(_err("$.attack_global.minimal_point", "heng/R6",
+                                   "全域反例声称必须带非空 minimal_point（可独立复核的见证）"))
+        elif v == "NOT_APPLICABLE":
+            if agree is True:
+                errors.append(_err("$.attack_global.agree", "heng/R6",
+                                   "不适用（片段外）却记 agree=true：把未判定冒充成一致通过"))
+            if ag.get("minimal_point"):
+                errors.append(_err("$.attack_global.minimal_point", "heng/R6",
+                                   "NOT_APPLICABLE 不得携带反例见证"))
+        elif v == "NOT_VERIFIED":
+            errors.append(_err("$.attack_global.verdict", "heng/R6",
+                               "全域核缺席只能记 NOT_VERIFIED 且不得同时有 channels"))
+        else:
+            errors.append(_err("$.attack_global.verdict", "heng/R6",
+                               "verdict 非法: %r" % v))
+        # 求解器缺席必须留痕，不得静默算作已核
+        if z3v in ("NOT_VERIFIED", "SKIPPED") and not (ch.get("z3") or {}).get("detail"):
+            errors.append(_err("$.attack_global.channels.z3.detail", "heng/R6",
+                               "z3 通道为 %s 必须写明原因（缺席即声明，不静默）" % z3v))
     return errors
 
 
@@ -2166,7 +2205,65 @@ def selftest(validator: SchemaValidator) -> int:
         b8["status"] = "VERIFIED_FORMAL_LOCAL"
         expect_fail(validate_payload(b8, "heng-evidence", validator, "."),
                     "R2 hiding agda pass behind single-kernel status")
-        return "heng-evidence/v0 R1-R5 + 结构层，9 案例（2 正 7 负）"
+        # ---- R6：全域核口径（heng/src/smt.py，阶段二B）----
+        G_CH = {"closed_form": {"verdict": "UNIVERSAL"},
+                "z3": {"verdict": "UNIVERSAL", "detail": "UNSAT(无反例)"},
+                "brute": {"verdict": "UNIVERSAL", "bound": 1}}
+        # 正例：全域无反例，三通道一致
+        g1 = json.loads(json.dumps(ok))
+        g1["attack_global"] = {"verdict": "NO_COUNTEREXAMPLE_GLOBAL",
+                               "scope": "linear_nat_over_N", "agree": True,
+                               "channels": G_CH, "provable_scan_bound": 1,
+                               "note": "旧 attack 的 coverage=[0,12] 记录保留不改"}
+        expect(validate_payload(g1, "heng-evidence", validator, "."),
+               "R6 valid global-universal record")
+        # 正例：全域反例带可复核见证（真实 bad_claim 形态）
+        g2 = json.loads(json.dumps(b4))
+        g2["attack_global"] = {"verdict": "COUNTEREXAMPLE_GLOBAL",
+                               "scope": "linear_nat_over_N", "agree": True,
+                               "channels": {"closed_form": {"verdict": "CE"},
+                                            "z3": {"verdict": "CE",
+                                                   "detail": "SAT + 按和收紧至最小（s=0）"},
+                                            "brute": {"verdict": "CE", "bound": 1}},
+                               "minimal_point": {"n": 0}, "minimal_sum": 0,
+                               "provable_scan_bound": 1}
+        expect(validate_payload(g2, "heng-evidence", validator, "."),
+               "R6 valid global counterexample with witness")
+        # 负例：声称全域无反例但通道不一致
+        g3 = json.loads(json.dumps(g1))
+        g3["attack_global"]["agree"] = False
+        expect_fail(validate_payload(g3, "heng-evidence", validator, "."),
+                    "R6 global-universal claim with disagreeing channels")
+        # 负例：旧核已找到反例，全域核却说没有（跨口径矛盾）
+        g4 = json.loads(json.dumps(g1))
+        g4["attack"] = {"found": True, "n": 3, "coverage": [0, 12]}
+        expect_fail(validate_payload(g4, "heng-evidence", validator, "."),
+                    "R6 attack.found contradicts global-universal verdict")
+        # 负例：全域反例声称无见证点（结构层 required 也必须拦住）
+        g5 = json.loads(json.dumps(g2))
+        del g5["attack_global"]["minimal_point"]
+        expect_fail(validate_payload(g5, "heng-evidence", validator, "."),
+                    "R6/global-CE without minimal_point")
+        # 负例：片段外单元被记成 agree=true（把未判定冒充一致通过）
+        g6 = json.loads(json.dumps(ok))
+        g6["attack_global"] = {"verdict": "NOT_APPLICABLE",
+                               "scope": "out_of_fragment", "agree": True,
+                               "why": "含 converges 语义谓词"}
+        expect_fail(validate_payload(g6, "heng-evidence", validator, "."),
+                    "R6 NOT_APPLICABLE must not claim agreement")
+        # 负例：z3 缺席却不写原因（静默降级）
+        g7 = json.loads(json.dumps(g1))
+        g7["attack_global"]["channels"]["z3"] = {"verdict": "NOT_VERIFIED"}
+        expect_fail(validate_payload(g7, "heng-evidence", validator, "."),
+                    "R6 z3 absent without declared reason")
+        # 正例：语义谓词单元如实 NOT_APPLICABLE（无 agree、无见证）
+        g8 = json.loads(json.dumps(ok))
+        g8["attack_global"] = {"verdict": "NOT_APPLICABLE",
+                               "scope": "out_of_fragment",
+                               "why": "陈述含 converges/holds，不在线性 Nat 片段内"}
+        expect(validate_payload(g8, "heng-evidence", validator, "."),
+               "R6 honest NOT_APPLICABLE for out-of-fragment unit")
+        return ("heng-evidence/v0 R1-R6 + 结构层，17 案例（4 正 13 负）")
     run("heng-evidence", check_heng_evidence)
 
     # 15. detect_kind 自动识别新格式
