@@ -27,7 +27,7 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/YIMENGLAOSHI/evidence-schema
             org.opencontainers.image.description=Evidence receipt schema + zero-dependency checker (5-level ladder)
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
